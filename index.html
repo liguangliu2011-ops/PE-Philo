@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPE-CI Learning Hub - by 刘骊光</title>
+    <!-- Tailwind CSS for Styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React and Babel for JSX rendering -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Fonts for both apps -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Merriweather:ital,wght@0,400;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;800&display=swap');
+        
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .font-jakarta { font-family: 'Plus Jakarta Sans', sans-serif; }
+        .font-serif-quote { font-family: 'Merriweather', serif; }
+        
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        
+        @keyframes slideFadeIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-card-change {
+            animation: slideFadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .bg-blob-1 {
+            position: fixed; top: -10%; left: -10%;
+            width: 50vw; height: 50vw;
+            background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, rgba(255,255,255,0) 70%);
+            z-index: -1; border-radius: 50%;
+        }
+        .bg-blob-2 {
+            position: fixed; bottom: -10%; right: -10%;
+            width: 60vw; height: 60vw;
+            background: radial-gradient(circle, rgba(239,68,68,0.1) 0%, rgba(255,255,255,0) 70%);
+            z-index: -1; border-radius: 50%;
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-blob-1"></div>
+    <div class="bg-blob-2"></div>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // ==========================================
+        // DADOS: PERNAMBUCO EXPLORER (100 CARTÕES)
+        // ==========================================
+        const rawCultureCards = [
+            { title_pt: "Marco Zero", title_en: "Ground Zero", title_zh: "零点广场", category: "Architecture", content_pt: "O coração pulsante do Recife Antigo. Localizado na Praça Rio Branco, é o ponto de partida para medir todas as distâncias de Pernambuco.", content_en: "The beating heart of Old Recife. It is the exact starting point for measuring all distances in Pernambuco.", content_zh: "老累西腓跳动的心脏。位于白河广场，它是测量伯南布哥州所有距离的确切起点。" },
+            { title_pt: "Olinda", title_en: "Olinda", title_zh: "奥林达", category: "History", content_pt: "A primeira capital do estado (1535). Famosa por suas ladeiras, igrejas antigas e casas coloridas. É um Patrimônio Histórico da Humanidade.", content_en: "The state's first capital (1535). Famous for its slopes, old churches, and colorful houses. It's a World Heritage Site.", content_zh: "该州的首个首府（1535年）。以其斜坡、古老的教堂和色彩斑斓的房屋而闻名。它是世界文化遗产。" },
+            { title_pt: "Rua do Bom Jesus", title_en: "Bom Jesus Street", title_zh: "好耶稣街", category: "History", content_pt: "Eleita uma das ruas mais bonitas do mundo. Possui arquitetura holandesa e abriga a primeira sinagoga construída nas Américas.", content_en: "Voted one of the most beautiful streets in the world. It has Dutch architecture and houses the first synagogue in the Americas.", content_zh: "被评为世界上最美丽的街道之一。拥有荷兰式建筑，并拥有美洲建造的第一座犹太教堂。" },
+            { title_pt: "Capela Dourada", title_en: "Golden Chapel", title_zh: "黄金小教堂", category: "Architecture", content_pt: "Um tesouro do estilo barroco no Recife. Suas paredes e altares são quase inteiramente cobertos por entalhes de madeira com folhas de ouro.", content_en: "A treasure of Baroque style in Recife. Its walls and altars are almost entirely covered in gold-leaf wood carvings.", content_zh: "累西腓巴洛克风格的瑰宝。它的墙壁和祭坛几乎完全被覆有金箔的木雕所覆盖。" },
+            { title_pt: "Instituto Ricardo Brennand", title_en: "Ricardo Brennand Institute", title_zh: "里卡多·布伦南德研究所", category: "Architecture", content_pt: "Um museu em forma de castelo medieval. Guarda a maior coleção de armas brancas do mundo e pinturas do Brasil Holandês.", content_en: "A museum shaped like a medieval castle. It holds the world's largest collection of melee weapons and paintings from Dutch Brazil.", content_zh: "一座中世纪城堡形状的博物馆。保存着世界上最大的冷兵器收藏和荷属巴西时期的画作。" },
+            { title_pt: "Oficina Francisco Brennand", title_en: "Francisco Brennand Workshop", title_zh: "弗朗西斯科·布伦南德陶瓷作坊", category: "Architecture", content_pt: "Um parque de esculturas místicas cercado por floresta. O artista Francisco Brennand transformou uma velha olaria em um museu a céu aberto.", content_en: "A mystical sculpture park surrounded by forest. Artist Francisco Brennand turned an old brick factory into an open-air museum.", content_zh: "一个被森林环绕的神秘雕塑公园。艺术家弗朗西斯科·布伦南德将一个旧砖厂变成了露天博物馆。" },
+            { title_pt: "Forte das Cinco Pontas", title_en: "Five Points Fort", title_zh: "五角星要塞", category: "History", content_pt: "Construído pelos holandeses em 1630 para proteger o porto do Recife. Hoje funciona como o Museu da Cidade do Recife.", content_en: "Built by the Dutch in 1630 to protect Recife's port. Today it functions as the Recife City Museum.", content_zh: "1630年由荷兰人建造，用于保护累西腓港口。今天作为累西腓市博物馆使用。" },
+            { title_pt: "Casa da Cultura", title_en: "House of Culture", title_zh: "文化之家", category: "Architecture", content_pt: "Uma antiga prisão em formato de cruz. As celas antigas hoje são pequenas lojas que vendem artesanato tradicional pernambucano.", content_en: "A former cross-shaped prison. The old cells are now small shops selling traditional Pernambuco handicrafts.", content_zh: "一座十字形的旧监狱。以前的牢房现在变成了出售伯南布哥传统手工艺品的小商店。" },
+            { title_pt: "Teatro de Santa Isabel", title_en: "Santa Isabel Theater", title_zh: "圣伊莎贝尔剧院", category: "Architecture", content_pt: "O principal teatro do Recife, inaugurado em 1850. De estilo neoclássico, foi um espaço importante para a campanha pelo fim da escravidão.", content_en: "Recife's main theater, opened in 1850. Neoclassical in style, it was an important space for the abolitionist campaign.", content_zh: "累西腓的主要剧院，于1850年开业。新古典主义风格，曾是废奴运动的重要场所。" },
+            { title_pt: "Mercado de São José", title_en: "Saint Joseph Market", title_zh: "圣若泽市场", category: "Culture", content_pt: "Construção de ferro de 1875. É um lugar cheio de vida onde você pode comprar peixes, ervas, cordéis e artesanato local.", content_en: "An 1875 iron building. It's a lively place where you can buy fish, herbs, cordel literature, and local crafts.", content_zh: "1875年的铁制建筑。这是一个充满活力的地方，你可以买到鱼、草药、绳索文学和当地手工艺品。" },
+            { title_pt: "Pátio de São Pedro", title_en: "Saint Peter's Courtyard", title_zh: "圣彼得庭院", category: "Culture", content_pt: "Um largo histórico no Recife, cercado por casas coloridas e pela igreja de São Pedro. À noite, é um ponto de encontro cultural e musical.", content_en: "A historic square in Recife, surrounded by colorful houses and St. Peter's church. At night, it's a cultural and musical meeting point.", content_zh: "累西腓的一个历史广场，周围环绕着色彩缤纷的房屋和圣彼得教堂。到了晚上，这里是文化和音乐的聚会场所。" },
+            { title_pt: "Praça da República", title_en: "Republic Square", title_zh: "共和国广场", category: "Nature", content_pt: "Uma praça linda com jardins projetados por Burle Marx, um enorme baobá e cercada pelo Palácio do Governo e o Tribunal de Justiça.", content_en: "A beautiful square with gardens designed by Burle Marx, a huge baobab tree, and surrounded by the Government Palace.", content_zh: "一个美丽的广场，拥有由Burle Marx设计的花园和一棵巨大的猴面包树，四周环绕着政府宫。" },
+            { title_pt: "Torre Malakoff", title_en: "Malakoff Tower", title_zh: "马拉科夫塔", category: "Architecture", content_pt: "Um antigo observatório astronômico e portão do arsenal da marinha no Recife Antigo. Hoje é um espaço para exposições de arte e música.", content_en: "An old astronomical observatory and navy arsenal gate in Old Recife. Today it's a space for art and music exhibitions.", content_zh: "老累西腓的一个旧天文台和海军兵工厂大门。今天它是艺术和音乐展览的空间。" },
+            { title_pt: "Cinema São Luiz", title_en: "São Luiz Cinema", title_zh: "圣路易斯电影院", category: "Architecture", content_pt: "Um dos últimos grandes cinemas de rua do Brasil. Construído em 1952, tem uma decoração rica e lindos vitrais nas paredes laterais.", content_en: "One of the last great street cinemas in Brazil. Built in 1952, it has rich decoration and beautiful stained glass.", content_zh: "巴西最后几家大型街头电影院之一。建于1952年，拥有丰富的装饰和美丽的彩色玻璃。" },
+            { title_pt: "Estação Central (Museu do Trem)", title_en: "Central Station (Train Museum)", title_zh: "中央车站 (火车博物馆)", category: "History", content_pt: "A antiga estação de trens do Recife, construída em estilo inglês. Hoje abriga um museu que conta a história ferroviária de Pernambuco.", content_en: "Recife's old train station, built in English style. Today it houses a museum telling the railway history of Pernambuco.", content_zh: "累西腓的旧火车站，英式风格建筑。今天这里是一座讲述伯南布哥铁路历史的博物馆。" },
+            { title_pt: "Parque das Esculturas", title_en: "Sculpture Park", title_zh: "雕塑公园", category: "Architecture", content_pt: "Fica nos arrecifes em frente ao Marco Zero. A obra principal é a Coluna de Cristal de 32 metros, feita por Francisco Brennand.", content_en: "Located on the reefs facing Marco Zero. The main work is the 32-meter Crystal Column by Francisco Brennand.", content_zh: "位于零点广场对面的礁石上。主要作品是弗朗西斯科·布伦南德创作的32米高的水晶柱。" },
+            { title_pt: "Ponte Maurício de Nassau", title_en: "Maurício de Nassau Bridge", title_zh: "莫里斯·拿骚桥", category: "Architecture", content_pt: "A ponte mais antiga do Brasil (reconstruída). Liga os bairros de Santo Antônio e Recife Antigo. Tem quatro belas estátuas de ferro nas pontas.", content_en: "The oldest bridge in Brazil (rebuilt). It connects Santo Antônio and Old Recife. It has four beautiful iron statues at the ends.", content_zh: "巴西最古老的桥梁（重建版）。连接圣安东尼奥和老累西腓街区。两端有四座美丽的铁制雕像。" },
+            { title_pt: "Nova Jerusalém", title_en: "New Jerusalem", title_zh: "新耶路撒冷剧院", category: "Culture", content_pt: "O maior teatro ao ar livre do mundo, localizado no agreste. Toda Semana Santa, milhares de pessoas vão lá assistir à Paixão de Cristo.", content_en: "The largest open-air theater in the world. Every Holy Week, thousands go there to watch the Passion of Christ.", content_zh: "世界上最大的露天剧院，位于半干旱地区。每年圣周，成千上万的人去那里观看《耶稣受难记》。" },
+            { title_pt: "Rio Capibaribe", title_en: "Capibaribe River", title_zh: "卡皮巴里贝河", category: "Nature", content_pt: "O rio principal que corta a cidade do Recife. Seus muitos canais e pontes deram à cidade o apelido de 'Veneza Brasileira'.", content_en: "The main river that crosses the city of Recife. Its many canals and bridges gave the city the nickname 'Brazilian Venice'.", content_zh: "横贯累西腓市的主要河流。它的许多运河和桥梁赋予了这座城市“巴西威尼斯”的绰号。" },
+            { title_pt: "Praia de Boa Viagem", title_en: "Boa Viagem Beach", title_zh: "博阿维亚任海滩", category: "Nature", content_pt: "A praia mais famosa da cidade. Uma longa barreira de corais (arrecifes) protege a água, formando piscinas naturais quando a maré está baixa.", content_en: "The city's most famous beach. A long coral reef protects the water, forming natural pools when the tide is low.", content_zh: "该市最著名的海滩。长长的珊瑚礁保护着水域，退潮时形成天然的泳池。" },
+            { title_pt: "Porto de Galinhas", title_en: "Porto de Galinhas", title_zh: "海马港", category: "Nature", content_pt: "Uma praia paradisíaca perto do Recife. Você pode pegar uma pequena jangada para nadar com peixes nas piscinas naturais claras.", content_en: "A paradise beach near Recife. You can take a small raft to swim with fishes in the clear natural pools.", content_zh: "累西腓附近的天堂般的海滩。你可以乘坐小木筏去清澈的天然泳池与鱼儿共游。" },
+            { title_pt: "Fernando de Noronha", title_en: "Fernando de Noronha", title_zh: "费尔南多·迪诺罗尼亚", category: "Nature", content_pt: "Um arquipélago no Oceano Atlântico. Tem as praias mais bonitas do Brasil, golfinhos, tartarugas e regras rígidas para proteger a natureza.", content_en: "An archipelago in the Atlantic Ocean. It has Brazil's most beautiful beaches, dolphins, and strict rules to protect nature.", content_zh: "大西洋上的一个群岛。拥有巴西最美丽的海滩、海豚，以及保护自然的严格规定。" },
+            { title_pt: "Praia dos Carneiros", title_en: "Carneiros Beach", title_zh: "卡内罗斯海滩", category: "Nature", content_pt: "Praia de águas calmas e coqueiros inclinados. Lá fica a igrejinha de São Benedito, construída bem na areia, perto do mar.", content_en: "Beach with calm waters and leaning coconut trees. It's home to the little church of São Benedito, built right on the sand.", content_zh: "拥有平静海水和倾斜椰子树的海滩。这里有圣本笃小教堂，直接建在靠近海边的沙滩上。" },
+            { title_pt: "Ilha de Itamaracá", title_en: "Itamaracá Island", title_zh: "伊塔马拉卡岛", category: "Nature", content_pt: "Uma ilha famosa pelas praias, pela dança da Ciranda e pelo centro de proteção aos peixes-boi marinhos.", content_en: "An island famous for its beaches, the Ciranda dance, and the marine manatee protection center.", content_zh: "一个以海滩、Ciranda 圆圈舞和海牛保护中心而闻名的岛屿。" },
+            { title_pt: "Parque da Jaqueira", title_en: "Jaqueira Park", title_zh: "菠萝蜜树公园", category: "Nature", content_pt: "O parque mais popular para exercícios e passeios em família no Recife. Possui muitas árvores grandes e uma capela antiga no meio.", content_en: "The most popular park for exercises and family walks in Recife. It has many large trees and an old chapel in the middle.", content_zh: "累西腓最受欢迎的锻炼和家庭散步公园。中间有许多大树和一座古老的小教堂。" },
+            { title_pt: "Baobás", title_en: "Baobab Trees", title_zh: "猴面包树", category: "Nature", content_pt: "Árvores enormes de origem africana. Pernambuco tem a maior quantidade de baobás no Brasil, um forte símbolo da herança africana.", content_en: "Huge trees of African origin. Pernambuco has the largest number of baobabs in Brazil, a strong symbol of African heritage.", content_zh: "原产于非洲的巨大树木。伯南布哥拥有巴西数量最多的猴面包树，是非洲遗产的强烈象征。" },
+            { title_pt: "Manguezais", title_en: "Mangroves", title_zh: "红树林", category: "Nature", content_pt: "O ecossistema que cerca os rios do Recife. A lama dos mangues, onde vivem os caranguejos, é muito rica e inspirou o movimento Manguebeat.", content_en: "The ecosystem surrounding Recife's rivers. The mangrove mud, where crabs live, is very rich and inspired the Manguebeat movement.", content_zh: "环绕累西腓河流的生态系统。螃蟹栖息的红树林泥沼非常肥沃，激发了红树林节拍运动。" },
+            { title_pt: "Coroa do Avião", title_en: "Coroa do Avião", title_zh: "飞机岛", category: "Nature", content_pt: "Um pequeno banco de areia muito lindo perto de Itamaracá, acessível apenas por barco, perfeito para assistir ao pôr do sol.", content_en: "A very beautiful small sandbank near Itamaracá, accessible only by boat, perfect for watching the sunset.", content_zh: "伊塔马拉卡附近一个非常美丽的沙洲，只能乘船到达，是看日落的绝佳地点。" },
+            { title_pt: "Frevo", title_en: "Frevo", title_zh: "弗雷沃", category: "Culture", content_pt: "A música e a dança mais rápida do Carnaval. As pessoas pulam com pequenas sombrinhas (guarda-chuvas) coloridas. Patrimônio da UNESCO.", content_en: "The fastest music and dance of Carnival. People jump with small colorful umbrellas. It's a UNESCO Heritage.", content_zh: "狂欢节中最快的音乐和舞蹈。人们打着彩色的小伞（阳伞）跳跃。被列为联合国教科文组织遗产。" },
+            { title_pt: "Galo da Madrugada", title_en: "Rooster of the Dawn", title_zh: "黎明公鸡", category: "Culture", content_pt: "O maior bloco de Carnaval do mundo! No sábado de Carnaval, uma estátua de galo gigante reúne milhões de pessoas no centro do Recife.", content_en: "The biggest Carnival block in the world! On Carnival Saturday, a giant rooster statue gathers millions of people in downtown Recife.", content_zh: "世界上最大的狂欢节街头游行！在狂欢节星期六，一座巨型公鸡雕像将数百万人聚集在累西腓市中心。" },
+            { title_pt: "Bonecos de Olinda", title_en: "Giant Puppets of Olinda", title_zh: "奥林达巨型木偶", category: "Tradition", content_pt: "Bonecos de até 3 metros de altura feitos de papel e tecido. Eles representam pessoas famosas e dançam nas ladeiras de Olinda no Carnaval.", content_en: "Puppets up to 3 meters tall made of paper and fabric. They represent famous people and dance on the slopes of Olinda during Carnival.", content_zh: "高达3米的纸和布制成的木偶。它们代表名人，在狂欢节期间在奥林达的斜坡上跳舞。" },
+            { title_pt: "Maracatu Nação", title_en: "Maracatu Nação", title_zh: "马拉卡图民族舞", category: "Tradition", content_pt: "Uma bela tradição afro-brasileira. Um cortejo de rei e rainha africanos que marcham pelas ruas tocando tambores pesados chamados 'alfaias'.", content_en: "A beautiful Afro-Brazilian tradition. An African king and queen procession marching through the streets playing heavy drums called 'alfaias'.", content_zh: "一个美丽的非裔巴西人传统。非洲国王和王后的游行队伍在街上行进，敲击着被称为“alfaias”的沉重鼓声。" },
+            { title_pt: "Maracatu Rural", title_en: "Rural Maracatu", title_zh: "乡村马拉卡图", category: "Tradition", content_pt: "Diferente do Nação, este vem do interior. O destaque é o 'Caboclo de Lança', um guerreiro com uma enorme peruca de plástico brilhante.", content_en: "Different from Nação, this comes from the countryside. The highlight is the 'Caboclo de Lança', a warrior with a huge shiny plastic wig.", content_zh: "与民族舞不同，这个来自内陆。亮点是“长矛混血儿”，一个戴着巨大的闪亮塑料假发的战士。" },
+            { title_pt: "São João", title_en: "Saint John Festival", title_zh: "圣约翰节 (六月节)", category: "Culture", content_pt: "A festa mais amada do Nordeste (em junho). As pessoas usam roupas xadrez, acendem fogueiras, comem milho e dançam forró a noite toda.", content_en: "The Northeast's most loved party (in June). People wear plaid shirts, light bonfires, eat corn, and dance forró all night.", content_zh: "东北部最受喜爱的节日（在六月）。人们穿格子衣服，点燃篝火，吃玉米，整夜跳福罗舞。" },
+            { title_pt: "São João de Caruaru", title_en: "Caruaru's Saint John", title_zh: "卡鲁阿鲁的六月节", category: "Tradition", content_pt: "Caruaru tem uma das maiores festas de São João do mundo. A cidade inteira se decora com bandeirinhas e faz comidas gigantes para bater recordes.", content_en: "Caruaru has one of the largest St. John parties in the world. The whole city decorates with flags and makes giant foods to break records.", content_zh: "卡鲁阿鲁拥有世界上最大的六月节之一。整个城市用彩旗装饰，并制作打破纪录的巨型食物。" },
+            { title_pt: "Ciranda", title_en: "Ciranda", title_zh: "西兰达圆圈舞", category: "Tradition", content_pt: "Uma dança simples em que todos dão as mãos e formam uma roda gigante nas praias. Lia de Itamaracá é a cantora mais famosa dessa tradição.", content_en: "A simple dance where everyone holds hands and forms a giant circle on the beaches. Lia of Itamaracá is its most famous singer.", content_zh: "一种简单的舞蹈，每个人都在海滩上手牵手围成一个巨大的圆圈。伊塔马拉卡的莉亚是这一传统最著名的歌手。" },
+            { title_pt: "Caboclinho", title_en: "Caboclinho", title_zh: "卡波克利纽舞", category: "Tradition", content_pt: "Dança de Carnaval que imita os guerreiros indígenas. Eles dançam agachados e muito rápido, marcando o som batendo flechas de madeira.", content_en: "Carnival dance imitating indigenous warriors. They dance crouching and very fast, keeping rhythm by hitting wooden arrows.", content_zh: "模仿原住民战士的狂欢节舞蹈。他们蹲着跳舞，速度非常快，通过敲击木箭来打节拍。" },
+            { title_pt: "Cavalo Marinho", title_en: "Cavalo Marinho", title_zh: "海马舞 (民间戏剧)", category: "Tradition", content_pt: "Um teatro popular de rua com música e de dezenas de personagens mascarados e engraçados. É uma tradição ligada aos trabalhadores da cana-de-açúcar.", content_en: "A popular street theater with music and dozens of funny masked characters. It's a tradition linked to sugarcane workers.", content_zh: "一种拥有音乐和几十个戴着面具的滑稽角色的民间街头戏剧。它是与甘蔗工人相关的传统。" },
+            { title_pt: "Coco de Roda", title_en: "Coco Dance", title_zh: "椰子舞", category: "Tradition", content_pt: "Dança animada com muitas palmas e batidas de pé no chão. Antigamente, ajudava a amassar o chão de barro das casas novas.", content_en: "Lively dance with lots of clapping and foot-stomping. In the past, it helped flatten the mud floors of new houses.", content_zh: "伴随大量拍手和用力跺脚的欢快舞蹈。过去，这可以帮助把新房子的泥土地面踩平。" },
+            { title_pt: "Manguebeat", title_en: "Manguebeat", title_zh: "红树林节拍", category: "Culture", content_pt: "Movimento dos anos 90 criado por Chico Science. Eles misturaram os tambores de maracatu com guitarras de rock e música eletrônica.", content_en: "90s movement created by Chico Science. They mixed maracatu drums with rock guitars and electronic music.", content_zh: "由奇科·赛恩斯在90年代创立的运动。他们将马拉卡图鼓与摇滚吉他和电子音乐融合在一起。" },
+            { title_pt: "Movimento Armorial", title_en: "Armorial Movement", title_zh: "纹章运动", category: "Culture", content_pt: "Criado pelo escritor Ariano Suassuna nos anos 70. O objetivo era criar música, pintura e literatura erudita baseadas na cultura pobre do sertão.", content_en: "Created by writer Ariano Suassuna in the 70s. The goal was to create classical art based on the poor backlands culture.", content_zh: "由作家阿利亚诺·苏亚苏纳在70年代创立。目标是基于内陆贫苦文化创作高雅的音乐、绘画和文学。" },
+            { title_pt: "Literatura de Cordel", title_en: "Cordel Literature", title_zh: "绳索文学", category: "Culture", content_pt: "Poesia impressa em pequenos livretos que contam lendas ou notícias em forma de rimas. São vendidos pendurados em barbantes nas feiras.", content_en: "Poetry printed in small booklets telling legends or news in rhymes. They are sold hung on strings at markets.", content_zh: "印在小册子上的诗歌，以押韵的形式讲述传说或新闻。在集市上挂在绳子上出售。" },
+            { title_pt: "Xilogravura", title_en: "Woodcut Print", title_zh: "木刻版画", category: "Culture", content_pt: "A arte de desenhar em madeira, passar tinta preta e carimbar no papel. J. Borges é o artista mais conhecido, desenhando os monstros do sertão.", content_en: "The art of drawing on wood, applying black ink, and stamping on paper. J. Borges is the most known artist.", content_zh: "在木头上画画、涂上黑墨并印在纸上的艺术。J.博尔赫斯是最著名的艺术家，他画了许多内陆怪物。" },
+            { title_pt: "Bacamarteiros", title_en: "Bacamarteiros", title_zh: "火绳枪手", category: "Tradition", content_pt: "Homens do interior que celebram as festas de São João disparando tiros para o ar usando armas de fogo antigas (bacamartes). Faz muito barulho e fumaça!", content_en: "Countryside men celebrating St. John parties by firing old firearms into the air. It makes a lot of noise and smoke!", content_zh: "内陆的男人们用古老的火器（bacamartes）向空中开枪来庆祝六月节。声音和烟雾非常大！" },
+            { title_pt: "Noite dos Tambores", title_en: "Night of Silent Drums", title_zh: "寂静的鼓之夜", category: "Tradition", content_pt: "Na segunda-feira de Carnaval, os tambores das nações de Maracatu param de tocar à meia-noite em respeito aos negros escravizados que morreram.", content_en: "On Carnival Monday, Maracatu drums stop playing at midnight in respect for enslaved black people who died.", content_zh: "在狂欢节的星期一，马拉卡图的鼓声在午夜停止，以纪念死去的被奴役的黑人。" },
+            { title_pt: "La Ursa", title_en: "The Bear (La Ursa)", title_zh: "狂欢节熊 (La Ursa)", category: "Tradition", content_pt: "Brincadeira infantil de Carnaval. As crianças se vestem de urso com roupas velhas, batem em latas e cantam pedindo dinheiro nas ruas.", content_en: "A children's Carnival prank. Kids dress up as bears with old clothes, hit cans, and sing asking for money in the streets.", content_zh: "孩子们的狂欢节游戏。孩子们穿着旧衣服打扮成熊，敲打铁罐，在街上唱歌要钱。" },
+            { title_pt: "Feira de Caruaru", title_en: "Caruaru Market", title_zh: "卡鲁阿鲁集市", category: "Culture", content_pt: "Uma das maiores feiras a céu aberto do Brasil. O famoso cantor Luiz Gonzaga dizia que 'de tudo que há no mundo, tem na Feira de Caruaru'.", content_en: "One of Brazil's largest open-air markets. Famous singer Luiz Gonzaga said 'everything in the world is at the Caruaru Market'.", content_zh: "巴西最大的露天集市之一。著名歌手刘易斯·贡扎加曾说“世界上有的东西，卡鲁阿鲁集市上都有”。" },
+            { title_pt: "Alto do Moura", title_en: "Alto do Moura", title_zh: "莫拉高地", category: "Culture", content_pt: "O bairro do artesanato de barro em Caruaru. Todas as casas são pequenos ateliês onde famílias inteiras modelam bonecos de argila.", content_en: "The clay craft neighborhood in Caruaru. Every house is a small studio where whole families sculpt clay figures.", content_zh: "卡鲁阿鲁的泥塑手工艺街区。每栋房子都是一个小工作室，全家人都在那里制作泥人。" },
+            { title_pt: "Bumba Meu Boi", title_en: "Bumba Meu Boi", title_zh: "公牛节", category: "Tradition", content_pt: "Um teatro musical sobre um boi que morre e ressuscita. É muito colorido e mistura a fé cristã com lendas indígenas e africanas.", content_en: "A musical theater about an ox that dies and comes back to life. It's very colorful and mixes Christian faith with legends.", content_zh: "一部关于一头牛死而复生的音乐剧。它色彩缤纷，将基督教信仰与原住民和非洲传说融合在一起。" },
+            { title_pt: "Pastoril", title_en: "Pastoril", title_zh: "牧羊女舞", category: "Tradition", content_pt: "Dança típica do Natal com meninas vestidas de pastorinhas. O grupo se divide em cordão encarnado (vermelho) e cordão azul, cantando canções doces.", content_en: "Typical Christmas dance with girls dressed as shepherdesses. Divided into red and blue sides, singing sweet songs.", content_zh: "典型的圣诞节舞蹈，女孩们打扮成牧羊女。队伍分为红色阵营和蓝色阵营，唱着甜美的歌曲。" },
+            { title_pt: "Homem da Meia-Noite", title_en: "Midnight Man", title_zh: "午夜人 (巨型木偶)", category: "Tradition", content_pt: "O boneco gigante mais famoso e elegante de Olinda (criado em 1932). Ele usa terno verde e branco e sempre desfila à meia-noite abrindo o Carnaval.", content_en: "Olinda's most famous giant puppet. He wears a green and white suit and parades at midnight opening the Carnival.", content_zh: "奥林达最著名和最优雅的巨型木偶（创于1932年）。他穿着绿白相间的西装，总是在午夜游行以开启狂欢节。" },
+            { title_pt: "Galo Gigante", title_en: "Giant Rooster Monument", title_zh: "巨型公鸡雕塑", category: "Culture", content_pt: "A enorme estátua que é montada na Ponte Duarte Coelho durante o Carnaval. Todo ano ele ganha uma roupa e um tema diferente.", content_en: "The huge statue assembled on Duarte Coelho Bridge during Carnival. Every year it gets a different outfit and theme.", content_zh: "在狂欢节期间安装在Duarte Coelho桥上的巨大雕像。每年它都会换上不同的服装和主题。" },
+            { title_pt: "Bolo de Rolo", title_en: "Bolo de Rolo (Roll Cake)", title_zh: "卷蛋糕", category: "Gastronomy", content_pt: "O doce mais famoso de Pernambuco. Uma massa super fina amanteigada enrolada perfeitamente com recheio de goiabada derretida. Derrete na boca!", content_en: "Pernambuco's most famous sweet. Super thin buttery dough rolled perfectly with melted guava filling. Melts in your mouth!", content_zh: "伯南布哥最著名的甜点。极薄的黄油面团完美地卷上融化的番石榴馅。入口即化！" },
+            { title_pt: "Cartola", title_en: "Cartola Dessert", title_zh: "高帽甜点 (Cartola)", category: "Gastronomy", content_pt: "Sobremesa irresistível. É feita fritando bananas e colocando queijo coalho assado por cima. Finaliza com muito açúcar e canela.", content_en: "Irresistible dessert. Made by frying bananas and putting baked 'coalho' cheese on top, finished with sugar and cinnamon.", content_zh: "不可抗拒的甜点。做法是煎香蕉，在上面放上烤凝乳奶酪。最后撒上大量的糖和肉桂。" },
+            { title_pt: "Bolo Souza Leão", title_en: "Souza Leão Cake", title_zh: "索萨·莱昂蛋糕", category: "Gastronomy", content_pt: "Um bolo amarelo, pesado e cremoso, feito com massa de mandioca, leite de coco e muito açúcar. É uma receita com mais de 100 anos.", content_en: "A yellow, heavy, and creamy cake made with cassava dough and coconut milk. It's a recipe over 100 years old.", content_zh: "一种黄色的、厚实且滑润的蛋糕，用木薯面团、椰奶和大量的糖制成。这是一份有一百多年历史的食谱。" },
+            { title_pt: "Bolo de Macaxeira", title_en: "Cassava Cake", title_zh: "木薯蛋糕", category: "Gastronomy", content_pt: "Feito com mandioca (macaxeira) ralada, ovos, manteiga e coco. É denso e perfeito para comer tomando um café quente de tarde.", content_en: "Made with grated cassava, eggs, butter, and coconut. It's dense and perfect for eating with hot coffee in the afternoon.", content_zh: "用刨成丝的木薯、鸡蛋、黄油和椰子制成。口感紧实，非常适合在下午配着热咖啡吃。" },
+            { title_pt: "Arrumadinho", title_en: "Arrumadinho", title_zh: "什锦豆肉盘", category: "Gastronomy", content_pt: "Prato muito comum em bares. Os ingredientes vêm separados no prato: feijão verde, farofa, carne de sol desfiada e vinagrete (tomate e cebola).", content_en: "Common bar dish. Ingredients come separated on the plate: green beans, farofa, shredded sun-dried meat, and vinaigrette.", content_zh: "酒吧里很常见的菜肴。盘子里的食材是分开摆放的：青豆、木薯粉、手撕肉干和油醋汁（番茄和洋葱）。" },
+            { title_pt: "Peixada Pernambucana", title_en: "Fish Stew", title_zh: "伯南布哥炖鱼", category: "Gastronomy", content_pt: "Guisado de peixes servido em panela de barro, cozido com leite de coco, azeite de dendê, ovos cozidos e legumes. Acompanha pirão.", content_en: "Fish stew served in a clay pot, cooked with coconut milk, boiled eggs, and vegetables. Served with cassava porridge.", content_zh: "装在瓦罐里的炖鱼，用椰奶、棕榈油、煮鸡蛋和蔬菜炖煮。配以木薯粥。" },
+            { title_pt: "Buchada de Bode", title_en: "Goat Buchada", title_zh: "炖羊肚", category: "Gastronomy", content_pt: "Prato forte do interior. As vísceras do bode são picadas, temperadas e costuradas dentro do estômago do próprio animal para cozinhar.", content_en: "Strong countryside dish. Goat organs are chopped, seasoned, and sewn inside the animal's own stomach to cook.", content_zh: "内陆的重口味菜肴。将山羊内脏切碎、调味，然后缝在动物的胃里进行烹制。" },
+            { title_pt: "Queijo Coalho", title_en: "Coalho Cheese", title_zh: "凝乳奶酪 (烤奶酪)", category: "Gastronomy", content_pt: "Um queijo durinho e salgado que não derrete facilmente. Na praia, os vendedores assam no espeto na hora usando um pequeno fogareiro.", content_en: "A firm, salty cheese that doesn't melt easily. At the beach, vendors grill it on a skewer right in front of you.", content_zh: "一种偏硬且有点咸的奶酪，不容易融化。在海滩上，小贩们会用小火炉当场烤串。" },
+            { title_pt: "Tapioca", title_en: "Tapioca", title_zh: "木薯饼 (Tapioca)", category: "Gastronomy", content_pt: "Panqueca branca feita de goma de mandioca (sem glúten). As mais famosas são vendidas no Alto da Sé, em Olinda, recheadas com queijo ou coco.", content_en: "White pancake made of cassava starch (gluten-free). The most famous are sold in Olinda, filled with cheese or coconut.", content_zh: "用木薯淀粉制成的白色薄饼（无麸质）。最有名的是在奥林达的大教堂高地出售的，里面塞满了奶酪或椰子。" },
+            { title_pt: "Caldinho", title_en: "Caldinho (Broth Shots)", title_zh: "豆汤杯 (Caldinho)", category: "Gastronomy", content_pt: "Aperitivo muito popular em bares e nas praias. São pequenos copos de caldo quente de feijão, camarão ou peixe, servidos com ovo de codorna.", content_en: "Popular appetizer in bars and beaches. Small cups of hot bean or shrimp broth, served with a quail egg.", content_zh: "在酒吧和海滩上非常受欢迎的开胃小吃。是用小杯子装着的热豆汤、虾汤或鱼汤，配以鹌鹑蛋。" },
+            { title_pt: "Cuscuz Nordestino", title_en: "Northeastern Couscous", title_zh: "东北部库斯库斯 (蒸玉米糕)", category: "Gastronomy", content_pt: "O café da manhã sagrado de Pernambuco. Uma massa amarela de flocos de milho cozida no vapor (cuscuzeira). Come-se com manteiga, leite ou ovo.", content_en: "Pernambuco's sacred breakfast. Yellow steamed corn flakes. Eaten with butter, milk, or eggs.", content_zh: "伯南布哥神圣的早餐。用特殊的蒸锅蒸出的黄色的玉米片糕。搭配黄油、牛奶或鸡蛋吃。" },
+            { title_pt: "Carne de Sol", title_en: "Sun-dried Meat", title_zh: "太阳肉 (肉干)", category: "Gastronomy", content_pt: "Carne bovina muito salgada que seca por dias em um lugar coberto. É fritada com manteiga de garrafa e acompanhada de macaxeira frita.", content_en: "Highly salted beef that dries for days. It is fried with local clarified butter and served with fried cassava.", content_zh: "非常咸的牛肉，在有遮盖的地方风干几天。用当地的瓶装黄油煎炸，配以炸木薯。" },
+            { title_pt: "Manteiga de Garrafa", title_en: "Bottle Butter", title_zh: "瓶装黄油 (澄清黄油)", category: "Gastronomy", content_pt: "Uma manteiga líquida muito cheirosa, vendida em garrafas de vidro. Usada para fritar a carne ou para jogar por cima do baião de dois.", content_en: "A very aromatic liquid butter sold in glass bottles. Used to fry meat or poured over rice and beans.", content_zh: "一种非常香的液体黄油，装在玻璃瓶中出售。用来煎肉或淋在米饭和豆子上面。" },
+            { title_pt: "Sururu", title_en: "Sururu (Mussel)", title_zh: "苏鲁鲁 (海贻贝)", category: "Gastronomy", content_pt: "Um pequeno marisco escuro que vive nos mangues de Pernambuco. O caldo de sururu com leite de coco é um prato de sabor muito marcante.", content_en: "A small dark mussel living in the mangroves. Sururu broth with coconut milk is a dish with a very strong flavor.", content_zh: "一种生活在伯南布哥红树林中的黑色小海贝。用椰奶煮的苏鲁鲁汤味道非常浓郁。" },
+            { title_pt: "Guaraná Fratelli", title_en: "Local Sodas", title_zh: "当地汽水", category: "Gastronomy", content_pt: "Em Pernambuco, adoramos refrigerantes locais doces. O Guaraná Fratelli ou a tubaína são bebidas nostálgicas nas lanchonetes antigas.", content_en: "In Pernambuco, we love local sweet sodas. Guaraná Fratelli is a nostalgic drink in old snack bars.", content_zh: "在伯南布哥，我们喜欢当地的甜汽水。Fratelli瓜拉纳汽水是老式小吃店里令人怀旧的饮料。" },
+            { title_pt: "Maurício de Nassau", title_en: "Maurice of Nassau", title_zh: "莫里斯·拿骚", category: "History", content_pt: "O conde europeu que governou Recife durante a invasão da Holanda (1637). Ele construiu pontes, palácios e permitiu liberdade de religião.", content_en: "The European count who ruled Recife during the Dutch invasion (1637). He built bridges, palaces, and allowed religious freedom.", content_zh: "在荷兰入侵期间（1637年）统治累西腓的欧洲伯爵。他修建了桥梁、宫殿，并允许宗教自由。" },
+            { title_pt: "Zumbi dos Palmares", title_en: "Zumbi dos Palmares", title_zh: "帕尔马雷斯的尊比", category: "History", content_pt: "O grande herói negro do Brasil. Liderou o Quilombo dos Palmares, um reino escondido onde escravos fugidos viviam em liberdade no século XVII.", content_en: "Brazil's great black hero. He led Quilombo dos Palmares, a hidden kingdom where escaped slaves lived freely in the 17th century.", content_zh: "巴西伟大的黑人英雄。他领导了帕尔马雷斯逃亡奴隶聚居地，这是17世纪逃跑的奴隶自由生活的隐秘王国。" },
+            { title_pt: "Frei Caneca", title_en: "Friar Caneca", title_zh: "卡内卡修士", category: "History", content_pt: "Um padre corajoso de Pernambuco. Ele lutou contra o imperador do Brasil por mais liberdade para a região e foi fuzilado como herói em 1825.", content_en: "A brave priest from Pernambuco. He fought against Brazil's emperor for more regional freedom and was executed as a hero in 1825.", content_zh: "来自伯南布哥的勇敢神父。他为了该地区更多的自由而与巴西皇帝作战，并于1825年作为英雄被枪决。" },
+            { title_pt: "Batalha dos Guararapes", title_en: "Battle of Guararapes", title_zh: "瓜拉拉皮斯战役", category: "History", content_pt: "A guerra épica onde brasileiros, negros e indígenas se uniram para expulsar os holandeses do Brasil. Aconteceu nos morros de Jaboatão.", content_en: "The epic war where Brazilians, blacks, and natives united to expel the Dutch from Brazil.", content_zh: "一场史诗般的战争，巴西人、黑人和原住民联合起来将荷兰人驱逐出巴西。" },
+            { title_pt: "Revolução Pernambucana", title_en: "Pernambucan Revolution", title_zh: "伯南布哥革命 (1817)", category: "History", content_pt: "Em 1817, Pernambuco cansou de pagar impostos a Portugal e se declarou um país independente! A 'república' durou cerca de 70 dias.", content_en: "In 1817, Pernambuco got tired of paying taxes to Portugal and declared itself an independent country! It lasted about 70 days.", content_zh: "1817年，伯南布哥厌倦了向葡萄牙纳税，并宣布自己为独立国家！这个“共和国”持续了大约70天。" },
+            { title_pt: "Confederação do Equador", title_en: "Confederation of the Equator", title_zh: "赤道联邦 (1824)", category: "History", content_pt: "Pernambuco, junto com outros estados do Nordeste, tentou se separar do Brasil Império em 1824 para formar uma república sem rei.", content_en: "Pernambuco, with other Northeast states, tried to separate from the Brazilian Empire in 1824 to form a republic without a king.", content_zh: "1824年，伯南布哥与东北部其他州试图脱离巴西帝国，建立一个没有国王的共和国。" },
+            { title_pt: "Joaquim Nabuco", title_en: "Joaquim Nabuco", title_zh: "若阿金·纳布科", category: "History", content_pt: "Um diplomata muito chique do Recife (século XIX). Ele dedicou sua vida e seus livros a lutar para que a escravidão fosse proibida no Brasil.", content_en: "A very elegant diplomat from Recife (19th century). He dedicated his life and books to fighting to ban slavery in Brazil.", content_zh: "累西腓（19世纪）一位非常优雅的外交官。他将一生和他的著作献给了在巴西禁止奴隶制的斗争。" },
+            { title_pt: "Gilberto Freyre", title_en: "Gilberto Freyre", title_zh: "吉尔贝托·弗雷雷", category: "History", content_pt: "O sociólogo que escreveu o famoso livro 'Casa-Grande & Senzala'. Ele explicou que a cultura do Brasil é a mistura do branco, negro e índio.", content_en: "The sociologist who wrote 'The Masters and the Slaves'. He explained that Brazil's culture is a mix of white, black, and indigenous peoples.", content_zh: "撰写著名著作《大屋与奴隶主》的社会学家。他解释说巴西文化是白人、黑人和印第安人的混合体。" },
+            { title_pt: "Dom Hélder Câmara", title_en: "Dom Hélder Câmara", title_zh: "埃尔德·卡马拉大主教", category: "History", content_pt: "Um arcebispo católico muito pequeno de tamanho, mas gigante na coragem. Ele defendeu os pobres e criticou a ditadura militar no Brasil.", content_en: "A Catholic archbishop small in size, but giant in courage. He defended the poor and criticized the military dictatorship in Brazil.", content_zh: "一位身材矮小但勇气巨大的天主教大主教。他保护穷人并批评巴西的军事独裁统治。" },
+            { title_pt: "Miguel Arraes", title_en: "Miguel Arraes", title_zh: "米格尔·阿拉伊斯", category: "History", content_pt: "Um político histórico. Foi governador de Pernambuco três vezes e lutava para dar melhores salários aos trabalhadores do campo.", content_en: "A historical politician. He was governor of Pernambuco three times and fought to give better wages to rural workers.", content_zh: "一位历史性的政治家。他曾三次担任伯南布哥州州长，并为提高农村工人的工资而奋斗。" },
+            { title_pt: "Eduardo Campos", title_en: "Eduardo Campos", title_zh: "爱德华多·坎波斯", category: "History", content_pt: "Neto de Arraes e governador muito popular de Pernambuco. Ele era candidato a presidente do Brasil quando o avião dele caiu em 2014.", content_en: "Arraes's grandson and a very popular governor. He was a candidate for president of Brazil when his plane crashed in 2014.", content_zh: "阿拉伊斯之孙，非常受欢迎的伯南布哥州长。当他的飞机在2014年坠毁时，他正在竞选巴西总统。" },
+            { title_pt: "Matias de Albuquerque", title_en: "Matias de Albuquerque", title_zh: "马蒂亚斯·德·阿尔伯克基", category: "History", content_pt: "O governador de Pernambuco na época que os holandeses invadiram. Ele foi quem liderou os primeiros combates de resistência no século XVII.", content_en: "The governor of Pernambuco when the Dutch invaded. He led the first resistance battles in the 17th century.", content_zh: "荷兰人入侵时伯南布哥的州长。他在17世纪领导了最初的抵抗战斗。" },
+            { title_pt: "Agamenon Magalhães", title_en: "Agamenon Magalhães", title_zh: "阿加梅农·马加良斯", category: "History", content_pt: "Governador poderoso durante a ditadura de Getúlio Vargas (anos 40). O nome dele foi dado à maior e mais movimentada avenida do Recife.", content_en: "Powerful governor during the Vargas dictatorship (1940s). His name was given to the largest and busiest avenue in Recife.", content_zh: "在瓦加斯独裁时期（40年代）大权在握的州长。他的名字被用来命名累西腓最大、最繁忙的大道。" },
+            { title_pt: "Nassau E Os Animais", title_en: "Nassau's Zoo", title_zh: "拿骚的动物园", category: "History", content_pt: "O Conde Nassau amava a natureza do Brasil. Ele construiu o primeiro jardim botânico e zoológico das Américas na sua casa no Recife.", content_en: "Count Nassau loved Brazil's nature. He built the first botanical garden and zoo in the Americas at his home in Recife.", content_zh: "拿骚伯爵热爱巴西的大自然。他在累西腓的家中建造了美洲第一个植物园和动物园。" },
+            { title_pt: "Bandeira de Pernambuco", title_en: "Flag of Pernambuco", title_zh: "伯南布哥州旗", category: "History", content_pt: "Uma das mais belas do Brasil. Tem um arco-íris, um sol, uma estrela e uma cruz. Foi criada na Revolução de 1817 para ser a bandeira do país.", content_en: "One of the most beautiful in Brazil. It has a rainbow, a sun, a star, and a cross. Created in 1817 to be the flag of the country.", content_zh: "巴西最美丽的州旗之一。它有彩虹、太阳、星星和十字架。创建于1817年，原定作为国家的国旗。" },
+            { title_pt: "Rádio Clube de Pernambuco", title_en: "Rádio Clube of Pernambuco", title_zh: "伯南布哥广播俱乐部", category: "History", content_pt: "A primeira estação de rádio de todo o Brasil! Fundada no Recife em 1919, antes mesmo do rádio se popularizar no Rio de Janeiro.", content_en: "The very first radio station in all of Brazil! Founded in Recife in 1919, even before radio became popular in Rio.", content_zh: "全巴西第一个广播电台！1919年在累西腓成立，甚至比收音机在里约热内卢普及还要早。" },
+            { title_pt: "Ariano Suassuna", title_en: "Ariano Suassuna", title_zh: "阿利亚诺·苏亚苏纳", category: "Culture", content_pt: "Escritor muito engraçado e inteligente que morava no Recife. Escreveu 'O Auto da Compadecida', que virou um filme famoso com João Grilo e Chicó.", content_en: "A very funny and smart writer who lived in Recife. He wrote 'O Auto da Compadecida', which became a famous movie.", content_zh: "一位住在累西腓的非常幽默聪明的作家。他写了《慈悲的证明》，后来被拍成了一部著名的电影。" },
+            { title_pt: "Luiz Gonzaga", title_en: "Luiz Gonzaga", title_zh: "刘易斯·贡扎加", category: "Culture", content_pt: "Chamado de 'Rei do Baião'. Nascido no interior, ele usou uma sanfona para mostrar a música do Nordeste ao Brasil. Cantou a famosa 'Asa Branca'.", content_en: "Called the 'King of Baião'. Born in the countryside, he used an accordion to show Northeast music to Brazil. Sang 'Asa Branca'.", content_zh: "被称为“拜昂之王”。出生于内陆，他用手风琴向全巴西展示了东北部音乐。演唱了著名的《白翼》。" },
+            { title_pt: "Chico Science", title_en: "Chico Science", title_zh: "奇科·赛恩斯", category: "Culture", content_pt: "Um jovem gênio da música que fundou o movimento Manguebeat nos anos 90. Ele usava óculos de sol, chapéu de palha e misturava rock com maracatu.", content_en: "A young music genius who founded the Manguebeat movement in the 90s. He mixed rock with maracatu.", content_zh: "90年代创立红树林节拍运动的年轻音乐天才。他戴着太阳镜、草帽，将摇滚和马拉卡图融合在一起。" },
+            { title_pt: "Clarice Lispector", title_en: "Clarice Lispector", title_zh: "克拉丽斯·李斯佩克朵", category: "Culture", content_pt: "Nasceu na Europa, mas cresceu no centro do Recife. Uma das maiores escritoras do Brasil. A Praça Maciel Pinheiro tem uma estátua dela lendo um livro.", content_en: "Born in Europe but grew up in downtown Recife. One of Brazil's greatest writers. There's a statue of her reading a book.", content_zh: "出生于欧洲，但在累西腓市中心长大。巴西最伟大的女作家之一。Maciel Pinheiro广场上有一尊她看书的雕像。" },
+            { title_pt: "João Cabral de Melo Neto", title_en: "João Cabral de Melo Neto", title_zh: "若昂·卡布拉尔", category: "Culture", content_pt: "Um poeta pernambucano famoso por não usar palavras 'bonitinhas'. Escreveu sobre coisas difíceis, como o poema épico 'Morte e Vida Severina'.", content_en: "A poet famous for not using 'pretty' words. He wrote about tough things, like the epic poem 'Morte e Vida Severina'.", content_zh: "一位以不使用“漂亮”辞藻而闻名的伯南布哥诗人。他描写艰难的事物，如史诗《生与死·塞维里娜》。" },
+            { title_pt: "Manuel Bandeira", title_en: "Manuel Bandeira", title_zh: "曼努埃尔·班德拉", category: "Culture", content_pt: "Outro grande poeta do Recife. Ele amava muito a cidade e escreveu o poema 'Evocação do Recife', lembrando com saudade de sua infância.", content_en: "Another great poet from Recife. He loved the city and wrote 'Evocação do Recife', fondly remembering his childhood.", content_zh: "另一位来自累西腓的伟大诗人。他非常热爱这座城市，写了《累西腓的呼唤》，满怀深情地回忆他的童年。" },
+            { title_pt: "Alceu Valença", title_en: "Alceu Valença", title_zh: "阿尔塞乌·瓦伦萨", category: "Culture", content_pt: "Cantor de cabelos compridos e energia infinita. Suas músicas como 'Anunciação' e 'La Belle de Jour' são hinos que todos cantam nas festas.", content_en: "A singer with long hair and endless energy. His songs like 'Anunciação' are anthems everyone sings at parties.", content_zh: "留着长发、精力无限的歌手。他的歌曲如《宣告》（Anunciação）是所有人在聚会上都会唱的赞歌。" },
+            { title_pt: "Dominguinhos", title_en: "Dominguinhos", title_zh: "多明吉纽斯", category: "Culture", content_pt: "Foi aprendiz de Luiz Gonzaga. Tornou-se um dos melhores tocadores de sanfona do mundo, com uma voz suave e canções de forró românticas.", content_en: "He was Luiz Gonzaga's apprentice. Became one of the best accordion players in the world, with a soft voice and romantic forró songs.", content_zh: "他是刘易斯·贡扎加的学徒。成为世界上最好的手风琴手之一，声音温柔，创作了浪漫的福罗歌曲。" },
+            { title_pt: "Lenine", title_en: "Lenine", title_zh: "莱尼尼", category: "Culture", content_pt: "Cantor recifense que mistura a força do rock com a poesia. Sua música 'Paciência' é famosa no Brasil inteiro por pedir que as pessoas tenham calma.", content_en: "Recife singer who mixes the strength of rock with poetry. His song 'Paciência' (Patience) is famous all over Brazil.", content_zh: "来自累西腓的歌手，将摇滚的力量与诗歌结合。他的歌曲《耐心》（Paciência）在全巴西闻名，呼吁人们保持平静。" },
+            { title_pt: "Mestre Vitalino", title_en: "Master Vitalino", title_zh: "维塔利诺大师", category: "Culture", content_pt: "O artesão de Caruaru que pegou o barro da terra e fez pequenos bonecos mostrando casamentos, vaqueiros e a vida sofrida do nordestino.", content_en: "The artisan from Caruaru who took clay from the earth and made small figures showing the tough life of the Northeast.", content_zh: "卡鲁阿鲁的工匠，他用泥土制作了小泥人，展示了婚礼、牛仔和东北部艰苦的生活。" },
+            { title_pt: "J. Borges", title_en: "J. Borges", title_zh: "J·博尔赫斯", category: "Culture", content_pt: "O mestre da xilogravura (arte de gravar em madeira). Suas imagens rústicas ilustram livretos de cordel e já foram expostas no museu do Louvre.", content_en: "The master of woodcut print. His rustic images illustrate cordel booklets and have been exhibited at the Louvre museum.", content_zh: "木刻版画（在木头上雕刻的艺术）大师。他质朴的图像为绳索文学配图，并曾在卢浮宫博物馆展出。" },
+            { title_pt: "Naná Vasconcelos", title_en: "Naná Vasconcelos", title_zh: "纳纳·瓦斯康塞洛斯", category: "Culture", content_pt: "Percussionista mágico. Ele viajou o mundo tocando um instrumento chamado berimbau. Todo Carnaval no Recife, ele comandava a abertura tocando tambor.", content_en: "Magic percussionist. He traveled the world playing the berimbau. Every Carnival in Recife, he led the opening playing drums.", content_zh: "神奇的打击乐手。他演奏着一种叫做伯林包(berimbau)的乐器走遍了世界。每次累西腓狂欢节，他都以击鼓拉开序幕。" },
+            { title_pt: "Capiba", title_en: "Capiba", title_zh: "卡皮巴", category: "Culture", content_pt: "O maior compositor de frevo do passado. Escreveu letras lindas sobre a alegria de pular o Carnaval de rua, criando músicas que nunca envelhecem.", content_en: "The greatest frevo composer of the past. Wrote beautiful lyrics about the joy of street Carnival.", content_zh: "过去最伟大的弗雷沃作曲家。他写下了关于街头狂欢节乐趣的美丽歌词，创作了永不老去的音乐。" },
+            { title_pt: "Reginaldo Rossi", title_en: "Reginaldo Rossi", title_zh: "雷吉纳尔多·罗西", category: "Culture", content_pt: "Conhecido como o 'Rei do Brega'. O brega é um ritmo de músicas românticas e sofridas sobre amor que faz muito sucesso nos bares populares do Recife.", content_en: "Known as the 'King of Brega'. Brega is a romantic, suffering music rhythm about love that is very popular in Recife bars.", content_zh: "被称为“布雷加(Brega)之王”。布雷加是一种关于爱情和痛苦的浪漫音乐节奏，在累西腓的大众酒吧非常受欢迎。" },
+            { title_pt: "Cícero Dias", title_en: "Cícero Dias", title_zh: "西塞罗·迪亚斯", category: "Culture", content_pt: "Pintor pernambucano que foi morar em Paris. Suas pinturas são cheias de cores tropicais, mulheres e memórias de sua infância no engenho de açúcar.", content_en: "Pernambuco painter who moved to Paris. His paintings are full of tropical colors, women, and childhood memories.", content_zh: "移居巴黎的伯南布哥画家。他的画作充满了热带色彩、女人以及他在制糖厂度过的童年记忆。" },
+            { title_pt: "Abelardo da Hora", title_en: "Abelardo da Hora", title_zh: "阿贝拉多·达·奥拉", category: "Culture", content_pt: "Escultor que fazia estátuas gigantes de cimento cru. Suas obras, mostrando mulheres gordas e trabalhadores fortes, estão pelas praças do Recife.", content_en: "Sculptor who made giant statues from raw cement. His works, showing voluptuous women and strong workers, are in Recife's squares.", content_zh: "用生水泥制作巨型雕像的雕塑家。他那些展示丰满女性和强壮工人的作品散布在累西腓的广场上。" },
+            { title_pt: "Tereza Costa Rêgo", title_en: "Tereza Costa Rêgo", title_zh: "特雷莎·科斯塔·雷戈", category: "Culture", content_pt: "Uma grande pintora. Ela usava muita tinta vermelha para pintar quadros que contavam a história das mulheres, da dor e das batalhas do Nordeste.", content_en: "A great painter. She used a lot of red paint for paintings telling the history of women, pain, and battles of the Northeast.", content_zh: "一位伟大的女画家。她使用了大量的红色颜料来描绘讲述女性、痛苦以及东北部战斗历史的画作。" },
+            { title_pt: "Carlos Pena Filho", title_en: "Carlos Pena Filho", title_zh: "卡洛斯·佩纳·菲略", category: "Culture", content_pt: "O poeta lírico. Sentava nos bares da cidade e escrevia pequenos poemas, os sonetos, descrevendo que a cor do Recife era totalmente azul.", content_en: "The lyric poet. He sat in city bars and wrote sonnets describing that the color of Recife was entirely blue.", content_zh: "抒情诗人。他坐在城里的酒吧里写短诗（十四行诗），描述累西腓的颜色是纯粹的蓝色。" },
+            { title_pt: "Siba", title_en: "Siba", title_zh: "西巴", category: "Culture", content_pt: "Músico moderno que viajou para o interior para aprender a brincar de Maracatu Rural com os cortadores de cana, levando essa arte para o mundo pop.", content_en: "Modern musician who traveled to the countryside to learn Rural Maracatu from sugarcane cutters, taking this art to the pop world.", content_zh: "前往内陆向甘蔗砍伐工学习乡村马拉卡图的现代音乐家，将这门艺术带入了流行音乐界。" },
+            { title_pt: "Cordel do Fogo Encantado", title_en: "Cordel do Fogo Encantado", title_zh: "魔法火绳索乐队", category: "Culture", content_pt: "Banda que misturou poesia teatral falada com tambores tribais muito altos e pesados. Uma experiência musical que parece um ritual mágico.", content_en: "Band that mixed spoken theatrical poetry with very loud, heavy tribal drums. A musical experience feeling like a magic ritual.", content_zh: "将戏剧性的口语诗歌与非常响亮、沉重的部落鼓混合在一起的乐队。这是一种听起来像神奇仪式的音乐体验。" },
+            { title_pt: "Antônio Maria", title_en: "Antônio Maria", title_zh: "安东尼奥·玛丽亚", category: "Culture", content_pt: "Homem gordo e muito bem humorado que morou no Rio, mas nunca esqueceu o Recife. Compôs frevos que dão saudade da cidade natal.", content_en: "A fat and very humorous man who lived in Rio but never forgot Recife. Composed frevos that make you miss your hometown.", content_zh: "一个住在里约热内卢的胖胖的、非常幽默的人，但他从未忘记累西腓。他创作了让人怀念家乡的弗雷沃。" },
+            { title_pt: "Dona Selma do Coco", title_en: "Dona Selma do Coco", title_zh: "唐娜·塞尔玛", category: "Culture", content_pt: "Mulher simples de Olinda que fazia uma tapioca deliciosa e cantava o 'Coco de Roda' melhor que ninguém. Virou uma estrela internacional velhinha.", content_en: "A simple woman from Olinda who made delicious tapioca and sang 'Coco de Roda' better than anyone. Became an international star as an old lady.", content_zh: "来自奥林达的普通妇女，她做的木薯饼很美味，唱“椰子舞”更是无人能及。在老年时成为了国际巨星。" },
+            { title_pt: "Lia de Itamaracá", title_en: "Lia de Itamaracá", title_zh: "伊塔马拉卡的莉亚", category: "Culture", content_pt: "A rainha da Ciranda. Uma mulher negra e alta que canta músicas do mar batendo palmas, fazendo rodas gigantes na praia de Itamaracá.", content_en: "The queen of Ciranda. A tall black woman who sings sea songs clapping hands, making giant circles on Itamaracá beach.", content_zh: "西兰达之王。一位高大的黑人妇女，她一边拍手一边唱着关于海的歌，在伊塔马拉卡海滩上带人围成巨大的圆圈。" },
+            { title_pt: "Nação Zumbi", title_en: "Nação Zumbi", title_zh: "僵尸民族乐队", category: "Culture", content_pt: "A banda original do Manguebeat. Quando Chico Science morreu, o vocalista Jorge Du Peixe liderou a banda, mantendo o som forte do tambor vivo.", content_en: "The original Manguebeat band. When Chico Science died, vocalist Jorge Du Peixe led the band, keeping the strong drum sound alive.", content_zh: "最初的Manguebeat乐队。奇科·赛恩斯去世后，主唱Jorge Du Peixe领导了乐队，让强劲的鼓声保持活力。" },
+            { title_pt: "SpokFrevo Orquestra", title_en: "SpokFrevo Orchestra", title_zh: "斯波克弗雷沃管弦乐队", category: "Culture", content_pt: "Uma banda de metais incrivelmente rápida comandada pelo Maestro Spok. Eles pegaram o Frevo das ruas e o levaram para os festivais de Jazz da Europa.", content_en: "An incredibly fast brass band led by Maestro Spok. They took Frevo from the streets to European Jazz festivals.", content_zh: "由Spok大师领导的快得令人难以置信的铜管乐队。他们将弗雷沃从街头带到了欧洲的爵士音乐节。" },
+            { title_pt: "Otto", title_en: "Otto", title_zh: "奥托", category: "Culture", content_pt: "Cantor que fez parte do Manguebeat e depois criou uma música só dele: uma mistura louca de batidas eletrônicas de Nova York com romantismo brega.", content_en: "Singer who was part of Manguebeat and then created his own music: a crazy mix of New York electronic beats with brega romance.", content_zh: "曾是Manguebeat一员的歌手，后来创造了自己的音乐：将纽约的电子节拍与brega浪漫主义疯狂地混合在一起。" },
+            { title_pt: "Ascenso Ferreira", title_en: "Ascenso Ferreira", title_zh: "阿森索·费雷拉", category: "Culture", content_pt: "Um poeta grandão que usava chapéu de palha de matuto. Ele misturava palavras simples do homem do interior com poesia culta da capital.", content_en: "A huge poet who wore a countryman's straw hat. He mixed simple words from countryside men with cultured poetry from the capital.", content_zh: "一个戴着乡下人草帽的高大诗人。他将内陆人的简单词汇与首都的高雅诗歌结合起来。" },
+            { title_pt: "Francisco Brennand", title_en: "Francisco Brennand", title_zh: "弗朗西斯科·布伦南德", category: "Culture", content_pt: "O artista de cerâmica. Homem isolado que passava o dia cozinhando barro no fogo para criar as esculturas místicas do seu parque e debaixo das águas.", content_en: "The ceramic artist. An isolated man who spent the day baking clay in the fire to create mystical sculptures for his park and under the waters.", content_zh: "陶瓷艺术家。一个与世隔绝的人，整天把黏土放在火里烤，为他的公园和水下创造神秘的雕塑。" },
+            { title_pt: "João Câmara", title_en: "João Câmara", title_zh: "若昂·卡马拉", category: "Culture", content_pt: "Um pintor genial do Recife que pintava quadros estranhos e escuros, contando a história dos ditadores do Brasil como se fosse um sonho mau.", content_en: "A genius painter from Recife who painted strange, dark pictures, telling the history of Brazil's dictators like a bad dream.", content_zh: "来自累西腓的天才画家，他画出诡异、黑暗的画作，像一场噩梦般讲述巴西独裁者的历史。" },
+            { title_pt: "Mundo Livre S/A", title_en: "Mundo Livre S/A", title_zh: "Mundo Livre S/A (乐队)", category: "Culture", content_pt: "Banda companheira de Chico Science. Fred 04, o vocalista, ajudou a escrever o documento (manifesto) que explicava o que era o movimento Manguebeat.", content_en: "Companion band to Chico Science. Fred 04, the vocalist, helped write the document (manifesto) explaining the Manguebeat movement.", content_zh: "奇科·赛恩斯的伙伴乐队。主唱Fred 04帮助起草了阐述Manguebeat运动的宣言文件。" },
+            { title_pt: "Universidade Católica (UNICAP)", title_en: "Catholic University", title_zh: "天主教大学", category: "Architecture", content_pt: "Uma das maiores e mais antigas universidades privadas de Pernambuco, localizada no centro do Recife. Ponto de encontro de estudantes.", content_en: "One of the largest and oldest private universities in Pernambuco, in downtown Recife.", content_zh: "伯南布哥最大、最古老的私立大学之一，位于累西腓市中心。" },
+            { title_pt: "Universidade Federal (UFPE)", title_en: "Federal University", title_zh: "伯南布哥联邦大学", category: "Architecture", content_pt: "O maior campus do estado. Tem muita mata verde e prédios brutalistas modernos. É onde a educação superior pública brilha.", content_en: "The state's largest campus. It has a lot of green forest and modern brutalist buildings.", content_zh: "该州最大的校园。有茂密的绿林和现代粗野主义建筑。" },
+            { title_pt: "Instituto Confúcio (UPE)", title_en: "Confucius Institute (UPE)", title_zh: "伯南布哥大学孔子学院", category: "Culture", content_pt: "Uma ponte cultural entre a China e Pernambuco, localizada na Universidade de Pernambuco (UPE). Ensina a língua e a milenar cultura chinesa.", content_en: "A cultural bridge between China and Pernambuco at UPE, teaching Chinese language and culture.", content_zh: "位于伯南布哥大学（UPE），是中国和伯南布哥之间的文化桥梁，教授中国语言和文化。" },
+            { title_pt: "Sítio Trindade", title_en: "Trindade Site", title_zh: "特林达德庄园", category: "History", content_pt: "Na Zona Norte, foi um forte militar no passado. Hoje é um parque cheio de árvores onde acontece uma grande festa de São João na terra.", content_en: "In the North Zone, it was a military fort. Today it's a park where a big St. John party happens on the dirt.", content_zh: "在北区，过去是一个军事堡垒。今天是一个公园，在泥地上会举办盛大的六月节庆祝活动。" },
+            { title_pt: "Pátio do Terço", title_en: "Terço Courtyard", title_zh: "特尔索庭院", category: "Culture", content_pt: "Um largo religioso. É neste local exato onde os tambores do maracatu tocam à meia-noite em homenagem aos mortos negros no Carnaval.", content_en: "A religious square. It is here that the maracatu drums play at midnight honoring dead black people in Carnival.", content_zh: "一个宗教广场。在狂欢节的午夜，马拉卡图的鼓声正是在这里敲响，以纪念死去的黑人。" },
+            { title_pt: "Paço da Alfândega", title_en: "Customs Palace", title_zh: "海关宫", category: "Architecture", content_pt: "Um prédio belíssimo à beira do rio, construído em 1732. Já foi alfândega, convento e, recentemente, funcionava como um shopping center charmoso.", content_en: "A beautiful riverside building from 1732. It was a customs house, a convent, and recently a charming mall.", content_zh: "建于1732年的一座美丽的河畔建筑。曾经是海关、修道院，最近成了一个迷人的购物中心。" },
+            { title_pt: "Bairro do Recife Antigo", title_en: "Old Recife District", title_zh: "老累西腓区", category: "History", content_pt: "A ilha onde a cidade nasceu. Repleta de bares, tecnologia (Porto Digital) e ruas antigas de paralelepípedos.", content_en: "The island where the city was born. Full of bars, technology companies (Porto Digital), and old cobblestone streets.", content_zh: "这座城市诞生的岛屿。到处都是酒吧、科技公司（数字港）和古老的鹅卵石街道。" },
+            { title_pt: "Palácio do Campo das Princesas", title_en: "Palace of the Princesses' Field", title_zh: "公主广场宫", category: "Architecture", content_pt: "A sede bonita e elegante do governo do estado, com jardins onde as princesas filhas do Imperador Dom Pedro II brincaram uma vez.", content_en: "The elegant state government headquarters, with gardens where Emperor Dom Pedro II's daughters once played.", content_zh: "优雅的州政府总部所在地，其花园曾是佩德罗二世皇帝的公主女儿们玩耍的地方。" },
+            { title_pt: "Pontes do Recife", title_en: "Bridges of Recife", title_zh: "累西腓的桥梁", category: "Architecture", content_pt: "Como a cidade é cortada por rios, as pontes são necessárias. Há dezenas, umas de ferro e outras de concreto, ligando as três ilhas centrais.", content_en: "Since rivers cross the city, bridges are needed. There are dozens, connecting the three central islands.", content_zh: "由于城市被河流横穿，桥梁是必需的。有几十座铁桥或混凝土桥连接着中心的三个岛屿。" },
+            { title_pt: "Garanhuns", title_en: "Garanhuns", title_zh: "加拉尼温斯 (城市)", category: "Nature", content_pt: "Uma cidade no interior chamada de 'Suíça Pernambucana'. É alta, muito fria no inverno, e tem um relógio feito de flores reais na praça.", content_en: "An inland city called the 'Pernambuco Switzerland'. It's high, very cold in winter, and has a clock made of real flowers.", content_zh: "内陆的一座城市，被称为“伯南布哥的瑞士”。地势较高，冬天很冷，广场上有一个用真花做成的钟。" },
+            { title_pt: "Petrolina", title_en: "Petrolina", title_zh: "彼得罗利纳 (城市)", category: "Gastronomy", content_pt: "Fica bem longe da capital, no sertão seco. Mas graças à água do rio São Francisco, a cidade produz e exporta as uvas e vinhos mais doces.", content_en: "Far from the capital in the dry backlands. Thanks to the river water, it produces and exports the sweetest grapes and wines.", content_zh: "远离首都，位于干旱的内陆。但由于圣弗朗西斯科河的水，这座城市生产并出口最甜的葡萄和葡萄酒。" },
+            { title_pt: "Agreste Pernambucano", title_en: "Agreste Region", title_zh: "半干旱地带 (Agreste)", category: "Nature", content_pt: "A região do meio de Pernambuco. Não é tão úmida como a praia, nem tão seca quanto o Sertão. É a terra da feira de Caruaru.", content_en: "The middle region of Pernambuco. Not as wet as the beach, not as dry as the deep backlands.", content_zh: "伯南布哥州的中部地区。既不像海滩那样湿润，也不像内陆深处那样干燥。是卡鲁阿鲁集市的所在地。" },
+            { title_pt: "Sertão de Pernambuco", title_en: "Sertão (Backlands)", title_zh: "东北内陆 (Sertão)", category: "Nature", content_pt: "A área mais quente e seca, cheia de cactos verdes (mandacaru). O povo sertanejo usa chapéu de couro e é famoso pela força e resiliência.", content_en: "The hottest and driest area, full of green cacti. Its people are famous for their strength and resilience.", content_zh: "最热最干旱的地区，长满了绿色的仙人掌。内陆人以其坚强和韧性而闻名。" },
+            { title_pt: "Porto Digital", title_en: "Digital Port", title_zh: "数字港", category: "Architecture", content_pt: "Fica no Recife Antigo. Onde antigamente se guardava açúcar nos armazéns, hoje ficam milhares de programadores fazendo softwares para o mundo todo.", content_en: "Located in Old Recife. Where sugar was once stored, today programmers create software for the whole world.", content_zh: "位于老累西腓。过去用来储存糖的仓库，今天成为了程序员为全世界编写软件的地方。" },
+            { title_pt: "Carnaval de Rua", title_en: "Street Carnival", title_zh: "街头狂欢节", category: "Culture", content_pt: "O Carnaval daqui não é em estádios fechados. É democrático, no meio da rua, de graça e todos dançam juntos misturados no suor e na alegria.", content_en: "Carnival here is not in closed stadiums. It's democratic, on the street, free, and everyone dances together.", content_zh: "这里的狂欢节不在封闭的体育场内。它是平民化的，在街中央，免费的，每个人都在汗水和欢乐中混合在一起跳舞。" },
+            { title_pt: "Aboio do Vaqueiro", title_en: "Cowboy's Chant", title_zh: "牛仔长呼", category: "Culture", content_pt: "O canto triste e prolongado que o homem a cavalo no sertão faz para chamar a atenção da vaca e guiar o rebanho no meio da seca.", content_en: "The sad and prolonged chant the horseman makes in the backlands to call cows and guide the herd.", content_zh: "内陆骑马的男人发出的悲伤而悠长的吟唱，用来吸引牛的注意力并在干旱中引导牛群。" },
+            { title_pt: "Golos de Faca do Frevo", title_en: "Frevo Acrobatics", title_zh: "弗雷沃杂技", category: "Culture", content_pt: "Os passistas de frevo não apenas dançam, eles fazem malabarismos. Eles agacham, pulam com as pernas como tesouras e abrem os braços.", content_en: "Frevo dancers don't just dance, they do acrobatics. They crouch, jump with scissor legs, and open their arms.", content_zh: "弗雷沃舞者不仅仅是跳舞，他们还在做杂技。他们蹲下，像剪刀一样用双腿跳跃，并张开双臂。" },
+            { title_pt: "Altar de São Bento", title_en: "Altar of St. Benedict", title_zh: "圣本笃祭坛", category: "Architecture", content_pt: "Uma peça gigante de madeira esculpida que pesa muitas toneladas, folheada a ouro. Chegou a ser desmontada e exibida em Nova York em 2001.", content_en: "A giant carved wood piece weighing many tons, plated in gold. It was dismantled and exhibited in New York in 2001.", content_zh: "一件重达数吨的巨大木雕，表面镀金。它甚至曾被拆卸并于2001年在纽约展出。" },
+            { title_pt: "Forte Orange", title_en: "Fort Orange", title_zh: "奥兰治要塞", category: "History", content_pt: "Construído pelos holandeses na beira da água da Ilha de Itamaracá. Hoje é uma ruína histórica muito bonita, cercada de praias e coqueiros.", content_en: "Built by the Dutch on the water's edge of Itamaracá Island. Today it is a beautiful historical ruin.", content_zh: "由荷兰人建造在伊塔马拉卡岛的水边。今天它是一处非常美丽的废墟，被海滩和椰树环绕。" },
+            { title_pt: "Peixe-Boi Marinho", title_en: "Marine Manatee", title_zh: "海牛", category: "Nature", content_pt: "Um animal marinho gordinho e dócil ameaçado de extinção. Itamaracá abriga um centro ecológico dedicado a proteger e alimentar esses gigantes mansos.", content_en: "A chubby and docile marine animal threatened with extinction. Itamaracá has a center to protect them.", content_zh: "一种胖乎乎、温顺的濒危海洋动物。伊塔马拉卡有一个生态中心专门保护和喂养这些温和的庞然大物。" },
+            { title_pt: "Mundo do Algodão", title_en: "World of Cotton", title_zh: "棉花世界", category: "History", content_pt: "Nos séculos passados, além do açúcar, o Brasil exportava muito algodão plantado em Pernambuco para fazer roupas na revolução da Inglaterra.", content_en: "In past centuries, besides sugar, Brazil exported a lot of cotton planted in Pernambuco to make clothes in England.", content_zh: "在过去的几个世纪里，除了糖，巴西还大量出口在伯南布哥种植的棉花，用于在英国工业革命中制作衣服。" },
+            { title_pt: "Engenhos de Açúcar", title_en: "Sugar Mills", title_zh: "制糖厂", category: "History", content_pt: "As grandes fazendas antigas onde o açúcar era feito e onde os escravos viviam na senzala. Muitas ruínas antigas ainda existem na Zona da Mata.", content_en: "The large old farms where sugar was made and slaves lived. Many ruins still exist in the Zona da Mata.", content_zh: "过去制造糖和奴隶居住的大型老农场。在森林地带（Zona da Mata）仍然存在许多古代废墟。" },
+            { title_pt: "Bolo Pé de Moleque", title_en: "Pé de Moleque Cake", title_zh: "花生糖饼", category: "Gastronomy", content_pt: "Um bolo escuro típico das festas de São João. É duro e feito com massa de mandioca crua, café, castanhas e muito açúcar.", content_en: "A typical dark cake from St. John parties. It's hard and made with raw cassava dough, coffee, nuts, and sugar.", content_zh: "六月节典型的深色糕点。口感偏硬，用生木薯面团、咖啡、坚果和大量的糖制成。" },
+            { title_pt: "Capivaras do Capibaribe", title_en: "Capybaras of the River", title_zh: "河里的水豚", category: "Nature", content_pt: "O maior roedor do mundo parece um porquinho-da-índia gigante. Elas vivem tranquilamente nas margens do rio Capibaribe, no meio dos carros.", content_en: "The world's largest rodent looks like a giant guinea pig. They live peacefully on the river banks, among the cars.", content_zh: "世界上最大的啮齿动物，看起来像一只巨大的豚鼠。它们在车水马龙间的卡皮巴里贝河岸边安静地生活着。" },
+            { title_pt: "Artesanato de Tracunhaém", title_en: "Tracunhaém Crafts", title_zh: "Tracunhaém 陶艺", category: "Culture", content_pt: "Uma pequena cidade onde a tradição é modelar santos católicos de argila no mesmo estilo de séculos atrás, preservando a arte sacra.", content_en: "A small town where the tradition is modeling clay Catholic saints in the same style as centuries ago.", content_zh: "一个小镇，那里的传统是用几个世纪前相同的风格塑造黏土天主教圣徒，保留了神圣的艺术。" }
+        ];
+
+        // Definir a ordem das categorias
+        const categoryOrder = { 'History': 1, 'Culture': 2, 'Tradition': 3, 'Gastronomy': 4, 'Nature': 5, 'Architecture': 6 };
+        const allCultureCards = rawCultureCards
+            .map((c, index) => ({ ...c, id: `culture_${index}` }))
+            .sort((a, b) => categoryOrder[a.category] - categoryOrder[b.category]);
+
+        const categoryMap = {
+            'All': { pt: 'Todos', icon: 'layers' },
+            'History': { pt: 'História', icon: 'history' },
+            'Culture': { pt: 'Cultura', icon: 'music' },
+            'Tradition': { pt: 'Tradição', icon: 'book-open' },
+            'Gastronomy': { pt: 'Gastronomia', icon: 'utensils' },
+            'Nature': { pt: 'Natureza', icon: 'leaf' },
+            'Architecture': { pt: 'Arquitetura', icon: 'map-pin' }
+        };
+
+        // ==========================================
+        // DADOS: PENSAMENTO POLÍTICO (80 CITAÇÕES)
+        // ==========================================
+        const rawQuotes = [
+            { author: "Sócrates", pt: "Uma vida não examinada não vale a pena ser vivida.", en: "An unexamined life is not worth living.", zh: "未经审视的生活不值得过.", note: "<b>Vale a pena</b>: 这是一个极常用的短语，表示“值得”。<b>Examinada</b>: 动词 examinar 的过去分词，表示被动关系。" },
+            { author: "Aristóteles", pt: "O homem é, por natureza, um animal político.", en: "Man is by nature a political animal.", zh: "人类天生是政治动物.", note: "<b>Por natureza</b>: 意为“天生地”。注意 <b>político</b> 作为形容词修饰 animal。" },
+            { author: "Platão", pt: "Onde o povo é o mestre, os governantes são os servos.", en: "Where the people are the masters, the rulers are the servants.", zh: "人民做主的地方，统治者就是仆人.", note: "<b>Mestre</b>: 主人。<b>Servos</b>: 仆人/奴仆。注意复数形式的词尾变化。" },
+            { author: "Nicolau Maquiavel", pt: "É muito mais seguro ser temido do que amado.", en: "It is much safer to be feared than loved.", zh: "让人畏惧比让人爱戴要安全得多.", note: "<b>Temido/Amado</b>: 过去分词做形容词。<b>Do que</b>: 比较级连接词，表示“比”。" },
+            { author: "John Locke", pt: "Onde não há lei, não há liberdade.", en: "Where there is no law, there is no freedom.", zh: "法律缺失的地方，就没有自由.", note: "<b>Há</b>: 动词 haver 的变位，表示“存在（there is/are）”。" },
+            { author: "Thomas Hobbes", pt: "A vida é solitária, pobre, sórdida, embrutecida e curta.", en: "Life is solitary, poor, nasty, brutish, and short.", zh: "生命是孤独、贫困、卑污、野蛮而短暂的.", note: "<b>Embrutecida</b>: 野蛮化的。注意这一连串形容词的阴性形式（以 -a 结尾）。" },
+            { author: "Montesquieu", pt: "Para que não se possa abusar do poder, é preciso que o poder trave o poder.", en: "To prevent the abuse of power, it is necessary that power should be a check to power.", zh: "为了不滥用权力，必须以权力约束权力.", note: "<b>Trave</b>: 动词 travar 的虚拟式，表示一种必要的约束。" },
+            { author: "Jean-Jacques Rousseau", pt: "O homem nasce livre, e por toda parte encontra-se a ferros.", en: "Man is born free, and everywhere he is in chains.", zh: "人生而自由，但却无往不在枷锁之中.", note: "<b>Nasce</b>: 动词 nascer。<b>A ferros</b>: 字面意思“带着铁链”，指代束缚。" },
+            { author: "Adam Smith", pt: "Não é da benevolência do açougueiro que esperamos nosso jantar.", en: "It is not from the benevolence of the butcher that we expect our dinner.", zh: "我们的晚餐并非来自屠夫的仁慈.", note: "<b>Açougueiro</b>: 屠夫。<b>Benevolência</b>: 仁慈/善心。" },
+            { author: "Benjamin Franklin", pt: "Aqueles que renunciam à liberdade por segurança, não merecem nenhuma.", en: "Those who give up liberty for safety deserve neither.", zh: "为了安全而放弃自由的人，两者都不配享有.", note: "<b>Merecem</b>: 动词 merecer (值得/配得上)。<b>Renunciar a</b>: 放弃。" },
+            { author: "Thomas Jefferson", pt: "O preço da liberdade é a eterna vigilância.", en: "The price of liberty is eternal vigilance.", zh: "自由的代价是永恒的警觉.", note: "<b>Vigilância</b>: 警觉/监视。<b>Preço</b>: 价格/代价。" },
+            { author: "Alexis de Tocqueville", pt: "A história é uma galeria onde há poucos originais e muitas cópias.", en: "History is a gallery in which there are few originals and many copies.", zh: "历史是一座画廊，原作寥寥，复制品无数.", note: "<b>Uma galeria</b>: Galeria 是阴性名词，故使用不定冠词 uma。<b>Poucos/Muitas</b>: 需数格一致。" },
+            { author: "John Stuart Mill", pt: "Sobre seu próprio corpo e mente, o indivíduo é soberano.", en: "Over his own body and mind, the individual is sovereign.", zh: "对于他自己的身心，个人即是主权者.", note: "<b>Soberano</b>: 主权者。<b>Próprio</b>: 自己的。" },
+            { author: "James Madison", pt: "Se os homens fossem anjos, nenhum governo seria necessário.", en: "If men were angels, no government would be necessary.", zh: "如果人人都是天使，就不需要政府了.", note: "<b>Fossem</b>: 动词 ser 的虚拟式未完成时，表示虚拟假设。" },
+            { author: "Alexander Hamilton", pt: "Uma nação sem um governo nacional é uma visão terrível.", en: "A nation without a national government is an awful spectacle.", zh: "一个没有全国政府的国家是一个可怕的景象.", note: "<b>Nação</b>: 国家。<b>Terrível</b>: 可怕的。" },
+            { author: "Thomas Paine", pt: "O governo, mesmo em seu melhor estado, é apenas um mal necessário.", en: "Government, even in its best state, is but a necessary evil.", zh: "政府即使在最好的状态下，也不过是必要的恶.", note: "<b>Apenas</b>: 仅仅/只不过。<b>Mal</b>: 恶/坏事。" },
+            { author: "Abraham Lincoln", pt: "Um governo do povo, pelo povo e para o povo.", en: "Government of the people, by the people, for the people.", zh: "民有、民治、民享的政府.", note: "<b>Pelo/Para</b>: 分别表示行为主体和目的。" },
+            { author: "Karl Marx", pt: "Os filósofos apenas interpretaram o mundo; o ponto é mudá-lo.", en: "Philosophers have only interpreted the world; the point is to change it.", zh: "哲学家们只是解释了世界，问题在于改变世界.", note: "<b>Mudá-lo</b>: 动词 mudar + 代词 lo (指代 mundo)。" },
+            { author: "Friedrich Nietzsche", pt: "O Estado é o mais frio de todos os monstros frios.", en: "The state is the coldest of all cold monsters.", zh: "国家是一切冷酷怪物中最冷酷的一个.", note: "<b>Monstros</b>: 怪物。<b>Frio</b>: 寒冷/冷酷。" },
+            { author: "Max Weber", pt: "O Estado é o monopólio da violência legítima.", en: "The State is the monopoly of the legitimate use of physical force.", zh: "国家是对合法暴力的垄断.", note: "<b>Legítima</b>: 合法的。<b>Monopólio</b>: 垄断。" },
+            { author: "Hannah Arendt", pt: "A essência da política é a liberdade.", en: "The essence of politics is freedom.", zh: "政治的本质是自由.", note: "<b>Essência</b>: 本质。<b>Política</b>: 政治。" },
+            { author: "John Rawls", pt: "A justiça é a primeira virtude das instituições sociais.", en: "Justice is the first virtue of social institutions.", zh: "正义是社会制度的首要价值.", note: "<b>Virtude</b>: 美德/价值。" },
+            { author: "Friedrich Hayek", pt: "A liberdade de escolher é essencial para a dignidade humana.", en: "The liberty of choice is essential to human dignity.", zh: "选择的自由对人类尊严至关重要.", note: "<b>Escolher</b>: 选择。<b>Dignidade</b>: 尊严。" },
+            { author: "Karl Popper", pt: "Temos que planejar a liberdade, e não apenas a segurança.", en: "We must plan for freedom, and not only for security.", zh: "我们必须规划自由，而不仅仅是安全.", note: "<b>Planejar</b>: 计划/规划。" },
+            { author: "George Orwell", pt: "Quem controla o passado controla o futuro.", en: "Who controls the past controls the future.", zh: "谁控制了过去，谁就控制了未来.", note: "<b>Passado/Futuro</b>: 过去与未来。" },
+            { author: "Martin Luther King Jr.", pt: "A injustiça em qualquer lugar é uma ameaça à justiça em todo lugar.", en: "Injustice anywhere is a threat to justice everywhere.", zh: "任何地方的不公正都是对所有地方公正的威胁.", note: "<b>Ameaça</b>: 威胁。<b>Qualquer</b>: 任何。" },
+            { author: "Mahatma Gandhi", pt: "Seja a mudança que você deseja ver no mundo.", en: "Be the change you wish to see in the world.", zh: "欲变世界，先变自身.", note: "<b>Seja</b>: 动词 ser 的命令式。" },
+            { author: "Nelson Mandela", pt: "A educação é a arma mais poderosa para mudar o mundo.", en: "Education is the most powerful weapon to change the world.", zh: "教育是改变世界最强大的武器.", note: "<b>Arma</b>: 武器。<b>Poderosa</b>: 强大的。" },
+            { author: "Winston Churchill", pt: "A democracia é a pior forma de governo, exceto todas as outras.", en: "Democracy is the worst form of government, except for all those other forms.", zh: "民主是最坏的政府形式，除了所有其他的以外.", note: "<b>Pior</b>: 最差的（bad的最高级）。" },
+            { author: "Mary Wollstonecraft", pt: "Eu não desejo que as mulheres tenham poder sobre os homens, mas sobre si mesmas.", en: "I do not wish women to have power over men, but over themselves.", zh: "我不希望女性拥有支配男性的权力，而是支配她们自己的权力.", note: "<b>Si mesmas</b>: 她们自己（反身）。" },
+            { author: "Isaiah Berlin", pt: "A liberdade total para os lobos é a morte para os cordeiros.", en: "Total liberty for wolves is death to the lambs.", zh: "狼的绝对自由就是羊的死亡.", note: "<b>Lobos</b>: 狼。<b>Cordeiros</b>: 羊羔。" },
+            { author: "Robert Nozick", pt: "Os indivíduos têm direitos e há coisas que ninguém pode fazer contra eles.", en: "Individuals have rights and there are things no person may do to them.", zh: "个人拥有权利，任何人不得对其侵犯.", note: "<b>Ninguém</b>: 没有人。" },
+            { author: "Michel Foucault", pt: "Onde há poder, há resistência.", en: "Where there is power, there is resistance.", zh: "哪里有权力，哪里就有反抗.", note: "<b>Resistência</b>: 抵抗。" },
+            { author: "Jean-Paul Sartre", pt: "O homem está condenado a ser livre.", en: "Man is condemned to be free.", zh: "人是被判定自由的.", note: "<b>Condenado</b>: 被判处/被谴责。" },
+            { author: "Edmund Burke", pt: "Aqueles que não conhecem a história estão fadados a repeti-la.", en: "Those who don't know history are doomed to repeat it.", zh: "不了解历史的人注定会重蹈覆辙.", note: "<b>Fadados</b>: 注定的。<b>Repeti-la</b>: 重复它。" },
+            { author: "Cicero", pt: "A liberdade consiste em ser escravo da lei.", en: "Liberty consists in being a slave to the law.", zh: "自由在于成为法律的奴隶.", note: "<b>Escravo</b>: 奴隶。" },
+            { author: "Voltaire", pt: "Posso não concordar com o que dizes, mas defenderei seu direito de dizê-lo.", en: "I disapprove of what you say, but I will defend your right to say it.", zh: "我不同意你说的话，但我誓死捍卫你说话的权利.", note: "<b>Defenderei</b>: 动词 defender 的将来时。" },
+            { author: "Franklin D. Roosevelt", pt: "A única coisa que devemos temer é o próprio medo.", en: "The only thing we have to fear is fear itself.", zh: "我们唯一需要恐惧的，是恐惧本身.", note: "<b>Temer</b>: 恐惧。" },
+            { author: "Margaret Thatcher", pt: "Não existe essa coisa de sociedade. Existem homens e mulheres individuais.", en: "There is no such thing as society. There are individual men and women.", zh: "没有社会这种东西，有的只是个体的人.", note: "<b>Existe/Existem</b>: 存在（注意单复数变化）。" },
+            { author: "Confúcio", pt: "Para colocar o mundo em ordem, devemos primeiro colocar a nação em ordem.", en: "To put the world in order, we must first put the nation in order.", zh: "欲治其国者，先齐其家；欲齐其家者，先修其身.", note: "<b>Colocar</b>: 放置/使处于。<b>Ordem</b>: 秩序。" },
+            { author: "Sêneca", pt: "Nenhum governo é seguro a menos que seja amado por aqueles que governa.", en: "No government is safe unless it is loved by those it rules.", zh: "任何政府如果不被人民爱戴，就不是安全的.", note: "<b>A menos que</b>: 除非（后接虚拟式）。" },
+            { author: "David Hume", pt: "A razão é, e deve ser, apenas a escrava das paixões.", en: "Reason is, and ought only to be the slave of the passions.", zh: "理性应当仅仅是情感的奴隶.", note: "<b>Paixões</b>: 激情/情感。" },
+            { author: "Immanuel Kant", pt: "A liberdade de cada um termina onde começa a liberdade do outro.", en: "The freedom of each one ends where the freedom of another begins.", zh: "一个人的自由以另一个人的自由开始为边界.", note: "<b>Termina/Começa</b>: 结束与开始。" },
+            { author: "Lord Acton", pt: "O poder tende a corromper, e o poder absoluto corrompe absolutamente.", en: "Power tends to corrupt, and absolute power corrupts absolutely.", zh: "权力导致腐败，绝对的权力导致绝对的腐败.", note: "<b>Tende a</b>: 倾向于。" },
+            { author: "Bertrand Russell", pt: "O problema do mundo é que os tolos têm certeza e os inteligentes têm dúvidas.", en: "The trouble with the world is that the stupid are cocksure and the intelligent are full of doubt.", zh: "这个世界的麻烦在于，愚蠢者信心满满，而聪明人满腹疑虑.", note: "<b>Tolos</b>: 愚蠢的人。<b>Certeza/Dúvidas</b>: 确定与怀疑。" },
+            { author: "Albert Camus", pt: "A única maneira de lidar com um mundo sem liberdade é tornar-se tão livre que sua existência seja um ato de rebelião.", en: "The only way to deal with an unfree world is to become so free that your existence is an act of rebellion.", zh: "应对无自由世界的唯一方式，是让自己变得如此自由，以至于你的存在本身就是反抗.", note: "<b>Lidar com</b>: 处理/应对。" },
+            { author: "Noam Chomsky", pt: "Se não acreditamos na liberdade de expressão para aqueles que desprezamos, não acreditamos nela.", en: "If we don't believe in freedom of expression for people we despise, we don't believe in it at all.", zh: "如果我们不相信我们所鄙视的人也有言论自由，那我们根本就不相信自由.", note: "<b>Desprezamos</b>: 蔑视/鄙视。" },
+            { author: "Simone de Beauvoir", pt: "Ninguém nasce mulher: torna-se mulher.", en: "One is not born a woman, but becomes one.", zh: "女人不是天生成的，而是后天变成的.", note: "<b>Torna-se</b>: 变成/成为。" },
+            { author: "Henry David Thoreau", pt: "O melhor governo é o que governa menos.", en: "That government is best which governs least.", zh: "管得最少的政府是最好的政府.", note: "<b>Menos</b>: 最少。" },
+            { author: "Sun Tzu", pt: "A suprema arte da guerra é derrotar o inimigo sem lutar.", en: "The supreme art of war is to subdue the enemy without fighting.", zh: "不战而屈人之兵，善之善者也.", note: "<b>Derrotar</b>: 击败。<b>Lutar</b>: 战斗。" },
+            { author: "Aristóteles", pt: "A base de um estado democrático é a liberdade, pois as pessoas dizem que apenas nessa constituição os homens compartilham a liberdade.", en: "The basis of a democratic state is liberty; which, according to the common opinion of men, can only be enjoyed in such a state.", zh: "民主国家的基石是自由，因为人们普遍认为，只有在这样的政体中，人们才能分享自由.", note: "<b>A base</b>: 基础。<b>Compartilham</b>: 动词 compartilhar (分享)。" },
+            { author: "Abraham Lincoln", pt: "Quase todos os homens podem suportar a adversidade, mas se você quiser testar o caráter de um homem, dê-lhe poder.", en: "Nearly all men can stand adversity, but if you want to test a man's character, give him power.", zh: "几乎所有人都能忍受逆境，但如果你想考验一个人的品格，就给他权力.", note: "<b>Suportar</b>: 忍受/承受。<b>Dê-lhe</b>: 动词 dar(给) + lhe(他)，意为“给他”。" },
+            { author: "Marco Aurélio", pt: "A melhor vingança é não ser como o seu inimigo.", en: "The best revenge is to be unlike him who performed the injury.", zh: "最好的报复，就是不要变成像你的敌人那样的人.", note: "<b>Vingança</b>: 报复/复仇。<b>Inimigo</b>: 敌人。" },
+            { author: "Nicolau Maquiavel", pt: "Não há outro meio de se guardar contra a adulação a não ser fazendo com que os homens entendam que não te ofendem dizendo a verdade.", en: "There is no other way to guard yourself against flattery than by making men understand that telling you the truth will not offend you.", zh: "防范阿谀奉承的唯一方法，就是让人们明白，对你说真话并不会冒犯你.", note: "<b>Adulação</b>: 阿谀奉承。<b>Ofendem</b>: 冒犯/得罪。" },
+            { author: "Péricles", pt: "Apenas porque você não se interessa pela política, não significa que a política não se interessará por você.", en: "Just because you do not take an interest in politics doesn't mean politics won't take an interest in you.", zh: "仅仅因为你不关心政治，并不意味着政治就不会来关心你.", note: "<b>Interessa por</b>: 对...感兴趣。在巴西葡语中很常用的搭配。" },
+            { author: "Alexis de Tocqueville", pt: "A saúde de uma sociedade democrática pode ser medida pela qualidade das funções desempenhadas por seus cidadãos privados.", en: "The health of a democratic society may be measured by the quality of functions performed by private citizens.", zh: "一个民主社会的健康程度，可以通过其普通公民履行职责的质量来衡量.", note: "<b>Saúde</b>: 健康。<b>Desempenhadas</b>: 履行的/执行的（过去分词）。" },
+            { author: "George Washington", pt: "O governo não é razão, não é eloquência; é força. Como o fogo, é um servo perigoso e um mestre temível.", en: "Government is not reason, it is not eloquence, it is force; like fire, a troublesome servant and a fearful master.", zh: "政府不是理性，不是雄辩，而是暴力。它就像火一样，是一个危险的仆人，也是一个可怕的主人.", note: "<b>Fogo</b>: 火。<b>Temível</b>: 可怕的/令人敬畏的。" },
+            { author: "John F. Kennedy", pt: "Não pergunte o que seu país pode fazer por você, pergunte o que você pode fazer por seu país.", en: "Ask not what your country can do for you – ask what you can do for your country.", zh: "不要问你的国家能为你做什么，问问你能为你的国家做什么.", note: "<b>Pergunte</b>: 动词 perguntar(问) 的命令式。<b>País</b>: 国家。" },
+            { author: "Nelson Mandela", pt: "Ninguém nasce odiando outra pessoa pela cor de sua pele. Para odiar, as pessoas precisam aprender.", en: "No one is born hating another person because of the color of his skin. People must learn to hate.", zh: "没有人生来就会因为肤色而仇恨他人。要学会仇恨，人们必须经过学习.", note: "<b>Odiando</b>: 仇恨 (副动词/现在分词)。<b>Pele</b>: 皮肤。" },
+            { author: "Martin Luther King Jr.", pt: "A verdadeira medida de um homem não se vê nos momentos de conforto e conveniência, mas sim naqueles de desafio e controvérsia.", en: "The ultimate measure of a man is not where he stands in moments of comfort and convenience, but where he stands at times of challenge and controversy.", zh: "衡量一个人的最终标准，不是看他在舒适和顺境时的立场，而是看他在面临挑战和争议时的表现.", note: "<b>Verdadeira</b>: 真正的。<b>Desafio</b>: 挑战。" },
+            { author: "Simone Weil", pt: "Estar enraizado é talvez a necessidade mais importante e menos reconhecida da alma humana.", en: "To be rooted is perhaps the most important and least recognized need of the human soul.", zh: "扎根或许是人类灵魂最重要却又最不被认可的需求.", note: "<b>Enraizado</b>: 扎根的。<b>Alma</b>: 灵魂。" },
+            { author: "Baruch Spinoza", pt: "O fim último do Estado não é dominar os homens pelo medo, mas libertar cada um do medo para que possa viver e agir com segurança.", en: "The ultimate aim of government is not to rule by fear, but to free every man from fear that he may live in security.", zh: "国家的最终目的不是用恐惧来统治人们，而是把每一个人从恐惧中解放出来，使其能安全地生活和行动.", note: "<b>Medo</b>: 害怕/恐惧。<b>Agir</b>: 行动。" },
+            { author: "Immanuel Kant", pt: "Aja apenas segundo aquela máxima pela qual você possa, ao mesmo tempo, querer que ela se torne uma lei universal.", en: "Act only according to that maxim whereby you can, at the same time, will that it should become a universal law.", zh: "你的行动，必须符合你同时希望它能成为一项普遍法则的准则.", note: "<b>Aja</b>: 动词 agir(行动) 的命令式。<b>Lei universal</b>: 普遍法则。" },
+            { author: "Thomas Jefferson", pt: "Quando os governos temem o povo, há liberdade. Quando o povo teme o governo, há tirania.", en: "When government fears the people, there is liberty. When the people fear the government, there is tyranny.", zh: "当政府害怕人民时，就有自由。当人民害怕政府时，就有暴政.", note: "<b>Temem/Teme</b>: 动词 temer(害怕)。注意单复数的变位。<b>Tirania</b>: 暴政。" },
+            { author: "Hannah Arendt", pt: "O súdito ideal do regime totalitário não é aquele que acredita na ideologia, mas aquele para quem já não existe a diferença entre o fato e a ficção.", en: "The ideal subject of totalitarian rule is not the convinced believer, but people for whom the distinction between fact and fiction no longer exist.", zh: "极权主义统治的理想臣民并不是深信不疑的信徒，而是那些对事实与虚构之间的区别不再有感知的人.", note: "<b>Súdito</b>: 臣民。<b>Ficção</b>: 虚构/小说。" },
+            { author: "Albert Einstein", pt: "O mundo é um lugar perigoso de se viver, não por causa daqueles que fazem o mal, mas por causa daqueles que observam e deixam o mal acontecer.", en: "The world is a dangerous place to live, not because of the people who are evil, but because of the people who don't do anything about it.", zh: "世界是一个危险的地方，并非因为那些作恶的人，而是因为那些袖手旁观、任由罪恶发生的人.", note: "<b>Fazem o mal</b>: 作恶。<b>Acontecer</b>: 发生。" },
+            { author: "Rosa Luxemburgo", pt: "A liberdade é sempre e exclusivamente a liberdade para aquele que pensa de modo diferente.", en: "Freedom is always and exclusively freedom for the one who thinks differently.", zh: "自由永远且仅仅是属于那些具有不同思想的人的自由.", note: "<b>Exclusivamente</b>: 仅仅/排他地。<b>Diferente</b>: 不同的。" },
+            { author: "Vaclav Havel", pt: "A esperança não é a convicção de que algo vai dar certo, mas a certeza de que algo faz sentido, independentemente de como termine.", en: "Hope is not the conviction that something will turn out well, but the certainty that something makes sense, regardless of how it turns out.", zh: "希望并不是确信某事会顺利发展，而是笃信某事是有意义的，无论结局如何.", note: "<b>Dar certo</b>: 巴西常用语，意为“成功/顺利”。<b>Termine</b>: 动词 terminar 的虚拟式。" },
+            { author: "Karl Marx", pt: "Os homens fazem a sua própria história, mas não a fazem como querem; não a fazem sob circunstâncias de sua escolha.", en: "Men make their own history, but they do not make it as they please; they do not make it under self-selected circumstances.", zh: "人们自己创造自己的历史，但他们并不是随心所欲地创造，并不是在他们自己选定的条件下创造.", note: "<b>Própria</b>: 自己的。<b>Escolha</b>: 选择 (名词)。" },
+            { author: "John Stuart Mill", pt: "A peculiaridade do mal de silenciar a expressão de uma opinião é que se trata de um roubo à raça humana; à posteridade tanto quanto à geração atual.", en: "The peculiar evil of silencing the expression of an opinion is, that it is robbing the human race; posterity as well as the existing generation.", zh: "压制意见表达的特殊罪恶在于，这是对整个人类的抢劫；是对后代以及当代人的剥夺.", note: "<b>Silenciar</b>: 沉默/压制声音。<b>Roubo</b>: 抢劫/偷窃。" },
+            { author: "Eleanor Roosevelt", pt: "Ninguém pode fazer você se sentir inferior sem o seu consentimento.", en: "No one can make you feel inferior without your consent.", zh: "未经你的同意，没有人能让你感到自卑.", note: "<b>Sentir inferior</b>: 感到自卑/低人一等。<b>Consentimento</b>: 同意/许可。" },
+            { author: "Cícero", pt: "A segurança do povo deve ser a lei suprema e a base fundamental de qualquer república que pretenda ser justa e duradoura.", en: "The safety of the people shall be the highest law and the fundamental basis of any republic that intends to be just and lasting.", zh: "人民的安全应是最高法律，也是任何企图建立公正持久共和国的根本基石.", note: "<b>Suprema</b>: 最高的。<b>Duradoura</b>: 持久的。" },
+            { author: "Jean-Jacques Rousseau", pt: "O primeiro homem que, tendo cercado um pedaço de terra, pensou em dizer 'Isto é meu', foi o verdadeiro fundador da sociedade civil.", en: "The first man who, having enclosed a piece of ground, bethought himself of saying 'This is mine', was the real founder of civil society.", zh: "第一个把一块土地圈起来，并心想“这是我的”的人，就是公民社会的真正奠基者.", note: "<b>Pedaço de terra</b>: 一块土地。<b>Meu</b>: 我的。" },
+            { author: "John Locke", pt: "Sendo todos os homens, por natureza, livres, iguais e independentes, ninguém pode ser submetido ao poder político de outro sem o seu próprio consentimento.", en: "Men being, as has been said, by nature, all free, equal and independent, no one can be subjected to the political power of another, without his own consent.", zh: "既然所有人天生都是自由、平等和独立的，未经其本人同意，任何人都不能被置于他人的政治权力之下.", note: "<b>Sendo</b>: 动词 ser 的副动词形式，表原因“既然是...”。" },
+            { author: "Arthur Schopenhauer", pt: "Toda a verdade passa por três estágios. Primeiro, é ridicularizada. Segundo, é violentamente oposta. Terceiro, é aceita como sendo autoevidente.", en: "All truth passes through three stages. First, it is ridiculed. Second, it is violently opposed. Third, it is accepted as being self-evident.", zh: "所有的真理都要经历三个阶段。首先，受到嘲笑。其次，遭到强烈反对。第三，被接受为不言而喻的常理.", note: "<b>Estágios</b>: 阶段。<b>Autoevidente</b>: 不言而喻的/显而易见的。" },
+            { author: "Confúcio", pt: "Quando a bondade e a justiça governam o estado, o povo confia nos líderes. Quando as leis punitivas se multiplicam, o povo torna-se evasivo.", en: "When goodness and justice govern the state, the people trust their leaders. When punitive laws multiply, the people become evasive.", zh: "道之以政，齐之以刑，民免而无耻；道之以德，齐之以礼，有耻且格。(如果用刑罚来治国，百姓就会变得狡诈逃避。)", note: "<b>Bondade</b>: 善良。<b>Torna-se</b>: 变成。" },
+            { author: "Winston Churchill", pt: "O sucesso não é o final, o fracasso não é fatal: é a coragem para continuar que realmente conta e faz a diferença.", en: "Success is not final, failure is not fatal: it is the courage to continue that counts.", zh: "成功不是终点，失败也非致命：重要的是继续前进的勇气.", note: "<b>Fracasso</b>: 失败。<b>Coragem</b>: 勇气。" },
+            { author: "Antonio Gramsci", pt: "O velho mundo está morrendo, e o novo mundo luta para nascer: agora é o tempo dos monstros.", en: "The old world is dying, and the new world struggles to be born: now is the time of monsters.", zh: "旧世界正在死去，新世界正挣扎着诞生：现在是群魔乱舞的时代.", note: "<b>Morrendo/Nascer</b>: 死亡与出生。<b>Monstros</b>: 怪物。" },
+            { author: "José Saramago", pt: "Acho que na sociedade atual nos falta filosofia. Filosofia como espaço, lugar, método de reflexão, que pode não ter um objetivo concreto.", en: "I think that in current society we lack philosophy. Philosophy as space, place, method of reflection, which may not have a concrete objective.", zh: "我认为在当今社会我们缺乏哲学。哲学作为一种空间、地点和反思的方法，它可能并没有一个具体的目标.", note: "<b>Falta</b>: 缺少/缺乏。<b>Concreto</b>: 具体的。萨拉马戈是著名的葡语作家。" },
+            { author: "Paulo Freire", pt: "Lavar as mãos no conflito entre os poderosos e os impotentes significa ficar do lado dos poderosos, não ser neutro.", en: "Washing one's hands of the conflict between the powerful and the powerless means to side with the powerful, not to be neutral.", zh: "在权贵与弱者之间的冲突中洗手不干（袖手旁观），意味着站在权贵的一边，而不是保持中立.", note: "Paulo Freire foi um educador de Recife (Pernambuco!). <b>Lavar as mãos</b>: 洗手，引申为“推卸责任/袖手旁观”。<b>Ficar do lado</b>: 站在...一边。" }
+        ].map((q, idx) => ({ ...q, id: `quote_${idx}` }));
+
+        // ==========================================
+        // COMPONENTES DE UI COMPARTILHADOS
+        // ==========================================
+        function CategoryIcon({ category }) {
+            return <i data-lucide={categoryMap[category]?.icon || 'book'} className="w-4 h-4 md:w-5 md:h-5"></i>;
+        }
+
+        // ==========================================
+        // COMPONENTE: HOME SCREEN (MENU PRINCIPAL)
+        // ==========================================
+        function HomeScreen({ setView }) {
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, []);
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden animate-card-change">
+                    <div className="max-w-4xl w-full z-10 relative flex flex-col items-center">
+                        <div className="mb-12 text-center">
+                            <h1 className="text-4xl md:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-700 via-indigo-600 to-purple-800 mb-4 tracking-tight drop-shadow-sm">
+                                UPE-CI Learning Hub
+                            </h1>
+                            <p className="text-slate-600 font-medium text-lg md:text-xl tracking-wide">
+                                Português • 中文 • English
+                            </p>
+                        </div>
+
+                        <div className="grid md:grid-cols-2 gap-6 md:gap-10 w-full px-4">
+                            {/* Opção 1: Pernambuco Explorer */}
+                            <button 
+                                onClick={() => setView('culture')}
+                                className="group bg-white/80 backdrop-blur-md rounded-3xl p-8 text-left shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-slate-100 hover:-translate-y-2 transition-all duration-300 hover:shadow-[0_20px_50px_rgba(59,130,246,0.15)] flex flex-col items-start gap-4 relative overflow-hidden"
+                            >
+                                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-400 via-yellow-400 to-red-400"></div>
+                                <div className="p-4 bg-blue-50 text-blue-600 rounded-2xl group-hover:scale-110 transition-transform">
+                                    <i data-lucide="map" className="w-8 h-8"></i>
+                                </div>
+                                <div>
+                                    <h2 className="text-2xl font-bold text-slate-800 mb-2">Pernambuco Explorer</h2>
+                                    <p className="text-slate-500 mb-4 text-sm leading-relaxed">Mergulhe na cultura, história e gastronomia do estado com 100 flashcards trilingues.</p>
+                                    <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-blue-600 bg-blue-50 px-3 py-1.5 rounded-full">
+                                        100 Cartões
+                                    </span>
+                                </div>
+                            </button>
+
+                            {/* Opção 2: Pensamento Político */}
+                            <button 
+                                onClick={() => setView('quotes')}
+                                className="group bg-white/80 backdrop-blur-md rounded-3xl p-8 text-left shadow-[0_10px_40px_rgba(0,0,0,0.05)] border border-slate-100 hover:-translate-y-2 transition-all duration-300 hover:shadow-[0_20px_50px_rgba(79,70,229,0.15)] flex flex-col items-start gap-4 relative overflow-hidden"
+                            >
+                                <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-indigo-500 to-purple-500"></div>
+                                <div className="p-4 bg-indigo-50 text-indigo-600 rounded-2xl group-hover:scale-110 transition-transform">
+                                    <i data-lucide="quote" className="w-8 h-8"></i>
+                                </div>
+                                <div>
+                                    <h2 className="text-2xl font-bold text-slate-800 mb-2 font-jakarta">Pensamento Político</h2>
+                                    <p className="text-slate-500 mb-4 text-sm leading-relaxed">Explore a filosofia mundial. Leia 80 citações profundas com anotações de vocabulário.</p>
+                                    <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-full">
+                                        80 Citações
+                                    </span>
+                                </div>
+                            </button>
+                        </div>
+
+                        {/* Assinatura */}
+                        <footer className="mt-20 text-center flex flex-col items-center gap-2">
+                            <div className="w-12 h-1 bg-slate-200 rounded-full mb-2"></div>
+                            <p className="text-slate-500 font-bold tracking-widest text-sm uppercase">
+                                Desenvolvido por <span className="text-blue-600">刘骊光</span>
+                            </p>
+                            <p className="text-slate-400 text-xs tracking-widest font-bold">
+                                Instituto Confúcio na UPE (UPE-CI)
+                            </p>
+                        </footer>
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // COMPONENTE: PERNAMBUCO EXPLORER APP
+        // ==========================================
+        function CultureApp({ goBack }) {
+            const [activeCategory, setActiveCategory] = useState('All');
+            const [isShuffled, setIsShuffled] = useState(false);
+            const [displayCards, setDisplayCards] = useState([...allCultureCards]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [favorites, setFavorites] = useState(new Set());
+            const [viewMode, setViewMode] = useState('cards');
+
+            useEffect(() => {
+                let filtered = activeCategory === 'All' 
+                    ? [...allCultureCards] 
+                    : allCultureCards.filter(c => c.category === activeCategory);
+
+                if (isShuffled) {
+                    for (let i = filtered.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+                    }
+                }
+                setDisplayCards(filtered);
+                setCurrentIndex(0);
+            }, [activeCategory, isShuffled]);
+
+            useEffect(() => {
+                if (window.lucide) window.lucide.createIcons();
+            }, [currentIndex, viewMode, favorites, displayCards, activeCategory, isShuffled]);
+
+            if (displayCards.length === 0) return null;
+
+            const nextCard = () => setCurrentIndex((prev) => (prev + 1) % displayCards.length);
+            const prevCard = () => setCurrentIndex((prev) => (prev - 1 + displayCards.length) % displayCards.length);
+
+            const toggleFavorite = (id) => {
+                const newFavorites = new Set(favorites);
+                if (newFavorites.has(id)) newFavorites.delete(id);
+                else newFavorites.add(id);
+                setFavorites(newFavorites);
+            };
+
+            const card = displayCards[currentIndex];
+            const isFavorited = favorites.has(card.id);
+
+            // Favoritos View para Culture
+            if (viewMode === 'favorites') {
+                const favArray = Array.from(favorites);
+                return (
+                    <div className="min-h-screen p-4 md:p-8 flex flex-col items-center animate-card-change">
+                        <div className="max-w-4xl w-full">
+                            <div className="flex flex-col md:flex-row justify-between items-center gap-4 mb-8 bg-white/60 backdrop-blur-md p-6 rounded-3xl shadow-sm border border-slate-100">
+                                <div>
+                                    <h1 className="text-2xl md:text-3xl font-black text-slate-800">Favoritos (Cultura)</h1>
+                                    <p className="text-slate-500 font-medium mt-1">Você tem {favorites.size} cartões salvos.</p>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <button onClick={() => setViewMode('cards')} className="bg-slate-900 text-white px-5 py-2.5 rounded-xl font-bold shadow hover:bg-slate-800 transition flex items-center gap-2">
+                                        <i data-lucide="arrow-left" className="w-5 h-5"></i> Voltar
+                                    </button>
+                                </div>
+                            </div>
+
+                            {favArray.length === 0 ? (
+                                <div className="text-center py-20 bg-white rounded-3xl shadow border border-slate-100">
+                                    <p className="text-lg font-bold text-slate-500">Nenhum cartão salvo ainda.</p>
+                                </div>
+                            ) : (
+                                <div className="grid grid-cols-1 gap-6">
+                                    {favArray.map(id => {
+                                        const c = allCultureCards.find(item => item.id === id);
+                                        return (
+                                            <div key={id} className="bg-white p-6 md:p-8 rounded-3xl shadow-md border border-slate-100 relative flex flex-col md:flex-row gap-6">
+                                                <button onClick={() => toggleFavorite(id)} className="absolute top-4 right-4 md:top-6 md:right-6 text-red-500 hover:scale-110 transition bg-red-50 p-2 rounded-full">
+                                                    <i data-lucide="x" className="w-4 h-4"></i>
+                                                </button>
+                                                <div className="flex-[1.2] border-b md:border-b-0 md:border-r border-slate-100 pb-4 md:pb-0 md:pr-6">
+                                                    <span className="text-[10px] font-black uppercase text-blue-600 bg-blue-50 px-3 py-1 rounded-full border border-blue-100 mb-3 inline-block">{c.category}</span>
+                                                    <h3 className="text-xl md:text-2xl font-black text-slate-800 mb-2">{c.title_pt}</h3>
+                                                    <p className="text-sm md:text-base leading-relaxed text-slate-600 border-l-4 border-blue-500 pl-4">{c.content_pt}</p>
+                                                </div>
+                                                <div className="flex-1 flex flex-col justify-center gap-4">
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded border border-red-100 mb-1 inline-block">ZH-CN</span>
+                                                        <h3 className="text-sm md:text-base font-bold text-slate-800">{c.title_zh}</h3>
+                                                        <p className="text-xs md:text-sm text-slate-600 mt-1">{c.content_zh}</p>
+                                                    </div>
+                                                    <div>
+                                                        <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-100 mb-1 inline-block">EN-US</span>
+                                                        <h3 className="text-sm md:text-base font-bold text-slate-800">{c.title_en}</h3>
+                                                        <p className="text-xs md:text-sm text-slate-600 mt-1">{c.content_en}</p>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen flex flex-col items-center justify-center p-4 md:p-8 relative overflow-hidden">
+                    {/* Top Action Bar */}
+                    <div className="absolute top-4 left-4 right-4 md:top-8 md:left-8 md:right-8 flex justify-between items-center z-50">
+                        <button onClick={goBack} className="bg-white/80 backdrop-blur-md px-4 md:px-5 py-2.5 rounded-full font-bold text-slate-700 shadow-md border border-slate-100 flex items-center gap-2 hover:bg-slate-50 transition-all">
+                            <i data-lucide="home" className="w-5 h-5"></i>
+                            <span className="hidden md:inline">Início</span>
+                        </button>
+                        <button onClick={() => setViewMode('favorites')} className="bg-white/80 backdrop-blur-md px-4 md:px-5 py-2.5 rounded-full font-bold text-slate-700 shadow-md border border-slate-100 flex items-center gap-2 hover:bg-slate-50 transition-all">
+                            <i data-lucide="heart" className="w-5 h-5 text-red-500"></i>
+                            Favoritos <span className="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-xs border border-red-100">{favorites.size}</span>
+                        </button>
+                    </div>
+
+                    <div className="max-w-5xl w-full mt-24 md:mt-16">
+                        <div className="text-center mb-6 animate-card-change">
+                            <h1 className="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-800 mb-2 tracking-tight">Pernambuco Explorer</h1>
+                        </div>
+
+                        {/* Barra de Filtros */}
+                        <div className="flex flex-wrap items-center justify-center gap-2 md:gap-3 mb-8 animate-card-change">
+                            <button onClick={() => setIsShuffled(!isShuffled)} className={`flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full font-bold text-xs md:text-sm transition-all border ${isShuffled ? 'bg-indigo-600 text-white border-indigo-600 shadow-md scale-105' : 'bg-white text-slate-600 border-slate-200'}`}>
+                                <i data-lucide="shuffle" className="w-3 h-3 md:w-4 md:h-4"></i> Misturar
+                            </button>
+                            <div className="hidden md:block w-px h-6 bg-slate-300 mx-1"></div>
+                            {Object.keys(categoryMap).map(cat => (
+                                <button key={cat} onClick={() => setActiveCategory(cat)} className={`flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-full font-bold text-xs md:text-sm transition-all border ${activeCategory === cat ? 'bg-blue-600 text-white border-blue-600 shadow-md scale-105' : 'bg-white text-slate-600 border-slate-200'}`}>
+                                    <CategoryIcon category={cat} />
+                                    <span className="hidden sm:inline">{categoryMap[cat].pt}</span>
+                                </button>
+                            ))}
+                        </div>
+
+                        {/* Cartão */}
+                        <div className="relative flex items-center justify-between gap-4 md:gap-6">
+                            <button onClick={prevCard} className="hidden md:flex items-center justify-center w-14 h-14 rounded-full bg-white shadow-lg text-slate-700 hover:text-blue-600 hover:-translate-x-1 transition-all z-10">
+                                <i data-lucide="chevron-left" className="w-8 h-8"></i>
+                            </button>
+
+                            <div className="flex-1 bg-white rounded-3xl md:rounded-[2.5rem] shadow-2xl overflow-hidden border border-slate-100 flex flex-col md:flex-row min-h-[450px] relative">
+                                <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-blue-500 via-yellow-400 to-red-500 z-30"></div>
+                                
+                                <div key={card.id} className="flex flex-col md:flex-row w-full animate-card-change">
+                                    {/* Esquerda: PT */}
+                                    <div className="flex-[1.2] p-6 md:p-10 border-b md:border-b-0 md:border-r border-slate-100 relative bg-gradient-to-br from-white to-blue-50/30">
+                                        <button onClick={() => toggleFavorite(card.id)} className="absolute top-6 right-6 md:top-8 md:right-8 p-2 md:p-3 rounded-full bg-white shadow border border-slate-100 hover:text-red-500 z-20">
+                                            {isFavorited ? <i data-lucide="heart" className="w-6 h-6 text-red-500 fill-current"></i> : <i data-lucide="heart" className="w-6 h-6 text-slate-300"></i>}
+                                        </button>
+
+                                        <div className="flex items-center gap-2 md:gap-3 mb-6 md:mb-8 mt-2">
+                                            <div className="p-2 bg-blue-600 text-white rounded-xl shadow-md"><CategoryIcon category={card.category} /></div>
+                                            <span className="text-[10px] md:text-xs font-black uppercase tracking-widest text-blue-600/70">{categoryMap[card.category]?.pt || card.category}</span>
+                                            <div className="ml-auto mr-10 md:mr-12 flex items-center gap-1.5 bg-blue-50 px-2 md:px-3 py-1 rounded-full border border-blue-100">
+                                                <div className="w-1.5 h-1.5 md:w-2 md:h-2 rounded-full bg-blue-500 animate-pulse"></div>
+                                                <span className="text-[9px] md:text-[10px] font-black text-blue-700">PT-BR</span>
+                                            </div>
+                                        </div>
+
+                                        <div>
+                                            <h2 className="text-3xl md:text-4xl font-black text-slate-800 mb-6 tracking-tight">{card.title_pt}</h2>
+                                            <div className="relative">
+                                                <div className="absolute left-0 top-1 bottom-1 w-1 md:w-1.5 bg-gradient-to-b from-blue-400 to-blue-600 rounded-full"></div>
+                                                <p className="text-base md:text-lg leading-relaxed text-slate-700 pl-5 md:pl-6 font-medium">{card.content_pt}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {/* Direita: ZH / EN */}
+                                    <div className="flex-1 flex flex-col bg-slate-50/80">
+                                        <div className="flex-1 p-6 md:p-8 border-b border-slate-200/60 flex flex-col justify-center">
+                                            <div className="mb-3 md:mb-4"><span className="text-[9px] md:text-[10px] font-bold px-2 md:px-3 py-1 bg-red-100 text-red-700 rounded-full border border-red-200">ZH-CN</span></div>
+                                            <h2 className="text-xl md:text-2xl font-bold text-slate-800 mb-2 md:mb-3">{card.title_zh}</h2>
+                                            <p className="text-sm md:text-base leading-relaxed text-slate-600 border-l-4 border-red-300 pl-4 py-1">{card.content_zh}</p>
+                                        </div>
+                                        <div className="flex-1 p-6 md:p-8 flex flex-col justify-center">
+                                            <div className="mb-3 md:mb-4"><span className="text-[9px] md:text-[10px] font-bold px-2 md:px-3 py-1 bg-emerald-100 text-emerald-700 rounded-full border border-emerald-200">EN-US</span></div>
+                                            <h2 className="text-lg md:text-xl font-bold text-slate-800 mb-2 md:mb-3">{card.title_en}</h2>
+                                            <p className="text-sm text-slate-600 border-l-4 border-emerald-300 pl-4 py-1">{card.content_en}</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <button onClick={nextCard} className="hidden md:flex items-center justify-center w-14 h-14 rounded-full bg-white shadow-lg text-slate-700 hover:text-blue-600 hover:translate-x-1 transition-all z-10">
+                                <i data-lucide="chevron-right" className="w-8 h-8"></i>
+                            </button>
+                        </div>
+
+                        {/* Controles Mobile */}
+                        <div className="flex md:hidden justify-center gap-8 mt-6">
+                            <button onClick={prevCard} className="p-4 rounded-full bg-white shadow text-slate-700"><i data-lucide="chevron-left" className="w-6 h-6"></i></button>
+                            <button onClick={nextCard} className="p-4 rounded-full bg-white shadow text-slate-700"><i data-lucide="chevron-right" className="w-6 h-6"></i></button>
+                        </div>
+
+                        <div className="mt-8 flex justify-center items-center gap-4 animate-card-change">
+                            <div className="h-1.5 w-32 md:w-48 bg-slate-200 rounded-full overflow-hidden">
+                                <div className="h-full bg-blue-500 transition-all duration-300" style={{ width: `${((currentIndex + 1) / displayCards.length) * 100}%` }}></div>
+                            </div>
+                            <span className="text-xs md:text-sm font-bold text-slate-500 bg-white px-3 py-1 rounded-full shadow-sm">{currentIndex + 1} / {displayCards.length}</span>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // COMPONENTE: PENSAMENTO POLÍTICO APP
+        // ==========================================
+        function QuotesApp({ goBack }) {
+            const [isShuffled, setIsShuffled] = useState(false);
+            const [displayQuotes, setDisplayQuotes] = useState([...rawQuotes]);
+            const [currentIndex, setCurrentIndex] = useState(0);
+            const [favorites, setFavorites] = useState(() => new Set(JSON.parse(localStorage.getItem('poli_fav_v2') || '[]')));
+            const [viewMode, setViewMode] = useState('cards');
+
+            useEffect(() => {
+                let filtered = [...rawQuotes];
+                if (isShuffled) {
+                    for (let i = filtered.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [filtered[i], filtered[j]] = [filtered[j], filtered[i]];
+                    }
+                }
+                setDisplayQuotes(filtered);
+                setCurrentIndex(0);
+            }, [isShuffled]);
+
+            useEffect(() => {
+                localStorage.setItem('poli_fav_v2', JSON.stringify(Array.from(favorites)));
+                if (window.lucide) window.lucide.createIcons();
+            }, [currentIndex, viewMode, favorites, displayQuotes]);
+
+            if (displayQuotes.length === 0) return null;
+
+            const nextCard = () => setCurrentIndex((prev) => (prev + 1) % displayQuotes.length);
+            const prevCard = () => setCurrentIndex((prev) => (prev - 1 + displayQuotes.length) % displayQuotes.length);
+
+            const toggleFavorite = (id) => {
+                const newFavorites = new Set(favorites);
+                if (newFavorites.has(id)) newFavorites.delete(id);
+                else newFavorites.add(id);
+                setFavorites(newFavorites);
+            };
+
+            const quote = displayQuotes[currentIndex];
+            const isFavorited = favorites.has(quote.id);
+            const progress = ((currentIndex + 1) / displayQuotes.length) * 100;
+
+            // Modal de Favoritos
+            if (viewMode === 'favorites') {
+                const favArray = Array.from(favorites);
+                return (
+                    <div className="min-h-screen font-jakarta p-4 md:p-8 flex flex-col items-center animate-card-change">
+                        <div className="max-w-3xl w-full">
+                            <div className="flex justify-between items-center mb-6 bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+                                <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                                    <i data-lucide="star" className="w-6 h-6 text-yellow-500 fill-current"></i> Favoritos (Filosofia)
+                                </h1>
+                                <button onClick={() => setViewMode('cards')} className="bg-slate-100 text-slate-700 px-4 py-2 rounded-lg font-bold hover:bg-slate-200 transition">Voltar</button>
+                            </div>
+                            <div className="space-y-4">
+                                {favArray.length === 0 && <p className="text-center py-10 text-slate-500">Nenhuma citação salva.</p>}
+                                {favArray.map(id => {
+                                    const q = rawQuotes.find(item => item.id === id);
+                                    return (
+                                        <div key={id} className="bg-white p-5 rounded-xl border border-slate-100 shadow-sm relative group">
+                                            <div className="absolute left-0 top-0 bottom-0 w-1 bg-yellow-400"></div>
+                                            <button onClick={() => toggleFavorite(id)} className="absolute top-4 right-4 text-slate-300 hover:text-red-500"><i data-lucide="x" className="w-5 h-5"></i></button>
+                                            <span className="text-[10px] font-black text-indigo-600 uppercase tracking-widest bg-indigo-50 px-2 py-0.5 rounded-full inline-block mb-3">{q.author}</span>
+                                            <p className="font-serif-quote font-bold text-slate-800 italic mb-2">"{q.pt}"</p>
+                                            <p className="text-sm text-slate-600 mb-1">{q.zh}</p>
+                                            <p className="text-xs text-slate-400 italic">{q.en}</p>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            // Tela Principal de Citações
+            return (
+                <div className="min-h-screen font-jakarta flex flex-col items-center justify-center p-4 md:p-8 relative">
+                    {/* Top Action Bar */}
+                    <div className="absolute top-4 left-4 right-4 md:top-8 md:left-8 md:right-8 flex justify-between items-center z-50">
+                        <button onClick={goBack} className="bg-white/80 px-4 py-2.5 rounded-full font-bold text-slate-700 shadow-sm border border-slate-100 flex items-center gap-2 hover:bg-slate-50">
+                            <i data-lucide="home" className="w-4 h-4"></i><span className="hidden sm:inline">Início</span>
+                        </button>
+                    </div>
+
+                    <div className="max-w-2xl w-full bg-white/90 backdrop-blur-md rounded-[2.5rem] shadow-2xl overflow-hidden border border-white relative mt-16 md:mt-0">
+                        {/* Barra de progresso */}
+                        <div className="absolute top-0 left-0 w-full h-1.5 bg-slate-100">
+                            <div className="h-full bg-indigo-600 transition-all duration-300" style={{ width: `${progress}%` }}></div>
+                        </div>
+
+                        {/* Header do Card */}
+                        <div className="px-6 md:px-10 pt-8 pb-4 flex justify-between items-end flex-wrap gap-4">
+                            <div>
+                                <h1 className="text-slate-900 font-extrabold text-xl tracking-tight">Pensamento Político</h1>
+                                <p className="text-slate-400 text-[10px] uppercase tracking-[0.2em] font-bold mt-1">Trilíngue • Filosofia</p>
+                            </div>
+                            <div className="flex items-center gap-2">
+                                <button onClick={() => setViewMode('favorites')} className="p-2 bg-yellow-50 text-yellow-600 rounded-full hover:bg-yellow-100 transition-colors" title="Favoritos">
+                                    <i data-lucide="star" className="w-4 h-4"></i>
+                                </button>
+                                <button onClick={() => setIsShuffled(!isShuffled)} className={`p-2 rounded-full transition-colors ${isShuffled ? 'bg-indigo-600 text-white' : 'bg-indigo-50 text-indigo-600 hover:bg-indigo-100'}`} title="Misturar">
+                                    <i data-lucide="shuffle" className="w-4 h-4"></i>
+                                </button>
+                                <div className="bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-full text-xs font-bold font-mono">
+                                    {String(currentIndex + 1).padStart(2, '0')} / {displayQuotes.length}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Conteúdo */}
+                        <div key={quote.id} className="px-6 md:px-10 pb-8 flex flex-col animate-card-change">
+                            <div className="flex items-center justify-between mb-8">
+                                <div className="flex items-center gap-3">
+                                    <div className="h-[2px] w-8 md:w-10 bg-indigo-600"></div>
+                                    <span className="text-indigo-600 font-black uppercase text-xs tracking-widest">{quote.author}</span>
+                                </div>
+                                <button onClick={() => toggleFavorite(quote.id)} className="text-slate-300 hover:text-yellow-400 transition-colors group">
+                                    {isFavorited 
+                                        ? <i data-lucide="star" className="w-6 h-6 text-yellow-400 fill-current"></i>
+                                        : <i data-lucide="star" className="w-6 h-6 group-hover:scale-110 transition-transform"></i>
+                                    }
+                                </button>
+                            </div>
+
+                            <div className="space-y-6 md:space-y-8 mb-8">
+                                <div className="relative">
+                                    <i data-lucide="quote" className="absolute -top-3 -left-4 md:-left-6 w-8 h-8 text-indigo-100 fill-current"></i>
+                                    <p className="font-serif-quote text-2xl md:text-3xl text-slate-800 leading-[1.4] font-bold italic relative z-10">{quote.pt}</p>
+                                </div>
+                                <p className="text-slate-400 text-base md:text-lg font-medium italic border-l-2 border-slate-100 pl-4">{quote.en}</p>
+                                <p className="text-slate-700 text-lg md:text-xl font-bold leading-relaxed tracking-wide">{quote.zh}</p>
+                            </div>
+
+                            {/* Notas */}
+                            <div className="bg-white/50 border border-slate-100 rounded-3xl p-5 shadow-sm mt-auto">
+                                <div className="flex items-center gap-2 mb-3 text-indigo-700 font-extrabold text-[10px] uppercase tracking-wider">
+                                    <div className="p-1 bg-indigo-100 rounded text-indigo-600"><i data-lucide="book-open" className="w-3 h-3"></i></div>
+                                    Notas de Português
+                                </div>
+                                <p className="text-slate-600 text-sm leading-relaxed" dangerouslySetInnerHTML={{__html: quote.note}}></p>
+                            </div>
+
+                            {/* Controles Base */}
+                            <div className="flex gap-4 mt-6 md:mt-8">
+                                <button onClick={prevCard} className="flex-1 bg-slate-50 hover:bg-slate-100 text-slate-800 py-4 rounded-full font-bold flex items-center justify-center gap-2 border border-slate-200">
+                                    <i data-lucide="arrow-left" className="w-4 h-4"></i> Anterior
+                                </button>
+                                <button onClick={nextCard} className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-full font-bold flex items-center justify-center gap-2 shadow-lg shadow-indigo-600/30">
+                                    Próximo <i data-lucide="arrow-right" className="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // ==========================================
+        // ROOT APP COMPONENT (Roteamento simples)
+        // ==========================================
+        function App() {
+            const [currentView, setCurrentView] = useState('home'); // 'home', 'culture', 'quotes'
+
+            return (
+                <div className="w-full min-h-screen">
+                    {currentView === 'home' && <HomeScreen setView={setCurrentView} />}
+                    {currentView === 'culture' && <CultureApp goBack={() => setCurrentView('home')} />}
+                    {currentView === 'quotes' && <QuotesApp goBack={() => setCurrentView('home')} />}
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
